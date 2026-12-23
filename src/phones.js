@@ -1,0 +1,190 @@
+/* ---- phones: the laptop is the host and only truth; each phone gets its own seat's view and nothing else ---- */
+const PRE='sh4-room-',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',online=/^http/.test(location.protocol);
+const peerOpts=()=>window.PEER_OPTS||{};
+const newCode=()=>Array.from({length:5},()=>ABC[Math.floor(rng()*ABC.length)]).join('');
+const phonesOn=()=>st.phones&&!!st.s&&!allBots();
+const allReady=()=>st.ready.every(Boolean);
+const people=()=>chairs().filter(i=>!st.bots[i]);
+let host=null,links={},heard={},net='';
+const isOn=i=>!!links[i]&&links[i].open&&Date.now()-(heard[i]||0)<13000;
+function openRoom(){
+  if(host||!window.Peer)return;
+  if(!st.code)st.code=newCode();
+  net='Opening the room';
+  const h=host=new Peer(PRE+st.code,peerOpts());
+  const again=(ms)=>{if(host===h){host=null;try{h.destroy()}catch{}setTimeout(()=>{if(st.phones&&st.view!=='setup')openRoom()},ms)}};
+  h.on('open',()=>{net='';render()});
+  h.on('disconnected',()=>{if(host===h&&!h.destroyed)setTimeout(()=>{try{h.reconnect()}catch{}},1500)});
+  h.on('error',e=>{
+    if(e.type==='unavailable-id'){if(st.view==='lobby'&&!st.tokens.some(Boolean))st.code='';net='Reopening the room';again(st.code?4000:100)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){net='Can\'t reach the connection service. Check the laptop\'s internet.';again(4000)}
+    else if(e.type==='browser-incompatible')net='This browser can\'t connect phones. Try Chrome, Edge, Firefox or Safari.';
+    render()});
+  h.on('connection',c=>{
+    c.on('data',d=>{let m;try{m=JSON.parse(String(d).slice(0,2000))}catch{return}if(m&&typeof m==='object')hear(c,m)});
+    c.on('close',()=>{if(c.seat>=0&&links[c.seat]===c){delete links[c.seat];render()}});
+  });
+}
+function closeRoom(){const h=host;host=null;links={};if(h)try{h.destroy()}catch{}}
+const tell=(c,o)=>{try{c.open&&c.send(JSON.stringify(o))}catch{}};
+function seatOf(token){return typeof token==='string'&&token.length>9?st.tokens.findIndex((t,i)=>t===token&&chairs().includes(i)&&!st.bots[i]):-1}
+const joinView=msg=>({kind:'join',msg:msg||'',chairs:people().map(i=>({i,name:st.s?st.s.names[i]:st.names[i],taken:!!st.tokens[i]}))});
+function attach(c,i){const old=links[i];links[i]=c;c.seat=i;c.last='';heard[i]=Date.now();if(old&&old!==c){old.seat=-1;try{old.close()}catch{}}render()}
+function hear(c,m){
+  if(c.seat>=0)heard[c.seat]=Date.now();
+  if(m.k==='ping')return tell(c,{kind:'pong'});
+  if(m.k==='hello'){const i=seatOf(m.token);return i>=0?attach(c,i):tell(c,joinView())}
+  if(m.k==='join'){
+    const i=m.seat;if(!people().includes(i)||typeof m.token!=='string'||m.token.length<10||m.token.length>60)return;
+    if(st.tokens[i]&&st.tokens[i]!==m.token)return tell(c,joinView('That chair was just taken.'));
+    st.tokens=st.tokens.map((t,j)=>t===m.token&&j!==i?null:t);st.tokens[i]=m.token;
+    const n=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,14);if(n&&!st.s)st.names[i]=n;
+    return attach(c,i);
+  }
+  if(c.seat>=0&&links[c.seat]===c)obey(c.seat,m);
+}
+/* A phone may only do what its seat may do right now. The step number drops late or doubled taps. */
+function obey(i,m){
+  if(!st.s||!phonesOn()||resume||m.step!==st.step)return;
+  const s=st.s,int=Number.isInteger(m.i)?m.i:-1;
+  if(m.k==='done'){if(st.todo)A.done();return}
+  if(st.todo)return;
+  if(m.k==='ready'){if(!st.ready[i]){st.ready[i]=true;render()}return}
+  if(!allReady()||!s.alive[i])return;
+  if(m.k==='vote'){if(s.phase!=='vote')return;st.cast[i]=!!m.yes;return living(s).every(j=>s.bots[j]||st.cast[j]!==null)?tally():render()}
+  if(s.pres===i&&m.k==='back'&&s.phase==='vote')return A.back();
+  if(s.pres===i&&m.k==='nominate'&&s.phase==='nominate'&&eligible(s).includes(int))return A.nominate({i:int});
+  if(s.pres===i&&m.k==='kill'&&s.phase==='kill'&&s.alive[int]&&int!==i)return move(x=>act(x,{t:'kill',who:int},rng));
+  if(s.pres===i&&m.k==='peeked'&&s.phase==='peek')return A.peeked();
+  if(s.pres===i&&m.k==='veto'&&s.phase==='veto')return move(x=>act(x,{t:'veto',agree:!!m.yes},rng));
+  if(m.k==='tile'&&['pres','chan'].includes(s.phase)&&actor()===i&&int>=0&&int<s.hand.length)return move(x=>act(x,{t:x.phase,i:int},rng));
+  if(m.k==='askveto'&&s.phase==='chan'&&s.chan===i&&mayVeto(s))return A.askveto();
+}
+function tally(){const s=st.s,v=s.roles.map((_,i)=>!s.alive[i]?null:s.bots[i]?botVote(s,i,rng):st.cast[i]);move(()=>act(s,{t:'vote',votes:v},rng))}
+/* Everything one phone is allowed to know. */
+function viewFor(i){
+  if(st.view==='lobby')return{kind:'wait',name:st.names[i]||label(i),head:'You\'re in',text:'The game starts when everyone has joined.'};
+  const s=st.s,N=j=>s.names[j],o={step:st.step,name:N(i)},m=partnerOf(s,i),wait=(head,text='')=>({...o,kind:'wait',head,text});
+  if(resume)return{...o,kind:'wait',head:'One moment',text:'The laptop is deciding whether to continue this game.'};
+  o.role={r:s.roles[i],mate:m<0?'':N(m)};
+  if(st.todo)return{...o,kind:'todo',todo:st.todo};
+  if(!st.ready[i])return{...o,kind:'role'};
+  if(!allReady())return wait('Keep it secret','Waiting for the others to read their roles.');
+  if(s.phase==='over')return{...o,kind:'over',winner:s.winner,reason:s.reason,all:s.roles.map((r,j)=>[N(j),r])};
+  if(!s.alive[i])return wait('You were executed','You can watch, but not talk or vote.');
+  const P=N(s.pres),C=s.chan>=0?N(s.chan):'',mine=s.pres===i;
+  if(s.phase==='vote')return{...o,kind:'vote',p:P,c:C,mine:st.cast[i],late:s.fas>=3,back:mine};
+  if(s.phase==='chan'&&s.chan===i)return{...o,kind:'tiles',use:'enact',tiles:[...s.hand],veto:mayVeto(s),refused:s.vetoRefused,p:P};
+  if(mine){
+    if(s.phase==='nominate')return{...o,kind:'pick',use:'nominate',opts:eligible(s).map(j=>[j,N(j)])};
+    if(s.phase==='pres')return{...o,kind:'tiles',use:'discard',tiles:[...s.hand],c:C};
+    if(s.phase==='peek')return{...o,kind:'peek',tiles:s.deck.slice(0,3)};
+    if(s.phase==='kill')return{...o,kind:'pick',use:'kill',opts:living(s).filter(j=>j!==i).map(j=>[j,N(j)])};
+    if(s.phase==='veto')return{...o,kind:'veto',c:C};
+  }
+  return wait(...({nominate:[`${P} is President`,'Choosing a Chancellor.'],pres:[`${P} is discarding a tile`,'No talking until the policy is out.'],chan:[`${C} is enacting a policy`,'No talking until the policy is out.'],peek:[`${P} is looking at the next three tiles`],kill:[`${P} must execute someone`],veto:[`${C} asks for a veto`,`${P} decides.`]})[s.phase]);
+}
+function push(){
+  if(!host)return;
+  for(const i of people()){const c=links[i];if(!c||!c.open)continue;const v=viewFor(i),t=JSON.stringify(v);if(c.last!==t){c.last=t;tell(c,v)}}
+}
+/* ---- laptop screens for phone play ---- */
+const joinURL=()=>location.href.split('#')[0]+'#'+st.code;
+function qr(){try{const q=qrcode(0,'M');q.addData(joinURL());q.make();return q.createSvgTag({scalable:true,margin:2})}catch{return''}}
+const roomCard=()=>`<div class="room"><div class="qr" role="img" aria-label="QR code to join">${qr()}</div><div class="stack"><p>Scan the code, or open <b class="url">${esc(location.host+location.pathname)}</b> and type</p><div class="code" aria-label="Room code">${st.code}</div></div></div>`;
+const seatList=()=>`<div class="votes">${chairs().map(i=>`<div><span>${esc((st.s?st.s.names[i]:st.names[i])||label(i))}</span>${st.bots[i]?'<span class="note">Computer</span>':st.tokens[i]?`<span class="row"><span class="note">${isOn(i)?'Joined':'Phone offline'}</span><button data-a="free" data-i="${i}" id="free${i}">Free chair</button></span>`:'<span class="note">Waiting for a phone</span>'}</div>`).join('')}</div>`;
+function lobby(){
+  const ok=people().every(i=>st.tokens[i]);
+  return `<div class="setup"><section class="panel stack"><h2>Join on your phone</h2>${net?`<p role="status"><b>${esc(net)}</b></p>`:''}${roomCard()}<p>Each person picks the chair they are sitting in. Chairs go clockwise.</p></section><section class="panel stack"><h2>${ok?'Everyone is here':'Who is in?'}</h2>${seatList()}<div class="row"><button class="go" id="begin" data-a="begin"${ok?'':' disabled'}>Deal the roles</button><button id="unlobby" data-a="unlobby">Back</button></div></section></div>`;
+}
+function voteStrip(){const e=latest().find(x=>x.k==='vote'&&x.yes);return e?`<div class="cast"><b>${nm(e.p)} and ${nm(e.c)}: ${e.ok?'elected':'voted down'}</b>${st.s.roles.map((_,i)=>e.yes.includes(i)?`<span class="ja">${nm(i)} Ja</span>`:e.no.includes(i)?`<span>${nm(i)} Nein</span>`:'').join('')}</div>`:''}
+function pStage(){
+  const s=st.s,P=nm(s.pres),C=s.chan>=0?nm(s.chan):'',b=s.phase!=='vote'&&s.bots[actor()];
+  const who=(l,f)=>`<div class="cast big">${l.map(i=>`<span class="${f(i)?'ja':''}">${nm(i)}${f(i)?' is ready':''}</span>`).join('')}</div>`;
+  if(!allReady())return `<h2>Look at your phone</h2><p>Your secret role is on it. Tap to show it, then hide it again.</p>${who(s.roles.map((_,i)=>i).filter(i=>!s.bots[i]),i=>st.ready[i])}`;
+  if(s.phase==='vote')return `<h2>${P} proposes ${C}</h2><p>Talk it over, then vote on your phones. Votes appear once everyone has voted.</p>${s.fas>=3?`<p>If ${C} is Hitler and this passes, the Fascists win.</p>`:''}${who(living(s),i=>s.bots[i]||st.cast[i]!==null)}`;
+  const t={nominate:[`${P} is President`,b?'The computer is choosing a Chancellor.':'Choose a Chancellor on your phone.'],pres:[`${P} is discarding a tile`,'No talking until the policy is out.'],chan:[`${C} is enacting a policy`,'No talking until the policy is out.'],peek:[`${P} is looking at the next three tiles`,'Only the President sees them.'],kill:[`${P} must execute someone`,'If it is Hitler, the Liberals win.'],veto:[`${C} asks for a veto`,`${P} decides.`]}[s.phase];
+  return `${voteStrip()}<h2>${t[0]}</h2><p>${t[1]}</p>`;
+}
+const offline=()=>people().filter(i=>!isOn(i));
+function roomLine(){if(!phonesOn())return'';const o=offline();return `<div class="check-board" role="status"><b>Room ${st.code}</b><span>${net?esc(net):o.length?`Phone offline: ${o.map(nm).join(', ')}`:'All phones connected'}</span></div>`}
+function roomHTML(){return `<div class="stack"><h2>Room ${st.code}</h2>${roomCard()}${seatList()}<p>If a phone breaks, free its chair and join from another phone. Or finish the game on the laptop by passing it around.</p><div class="row"><button id="nophones" data-a="nophones">Play without phones</button><button data-a="closerules" id="closeroom">Close</button></div></div>`}
+/* ---- the phone itself ---- */
+let me=null;
+const MEKEY='sh4-phone';
+function startPhone(code){
+  let old={};try{old=JSON.parse(localStorage.getItem(MEKEY))||{}}catch{}
+  me={code:code||'',token:old.token||Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join(''),name:old.name||'',v:null,shown:false,sel:-1,roleOpen:false,note:'',seat:-1,peer:null,c:null,at:0,seen:false};
+  saveMe();if(me.code)dial();renderPhone();
+}
+const saveMe=()=>{try{localStorage.setItem(MEKEY,JSON.stringify({token:me.token,name:me.name}))}catch{}};
+function dial(){
+  if(!me||!me.code)return;
+  if(!window.Peer){me.note='This browser can\'t connect.';return renderPhone()}
+  me.at=Date.now();
+  if(!me.peer||me.peer.destroyed){
+    const p=me.peer=new Peer(peerOpts());
+    p.on('open',link);
+    p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch{}},1500)});
+    p.on('error',e=>{if(e.type==='peer-unavailable'){me.note=me.seen?'Waiting for the laptop':'No room with that code yet. Check the laptop screen.'}else if(e.type!=='webrtc'){me.note='No connection. Trying again.';try{p.destroy()}catch{}}renderPhone()});
+  }else if(me.peer.open)link();
+}
+function link(){
+  if(me.c)try{me.c.close()}catch{}
+  const c=me.c=me.peer.connect(PRE+me.code,{reliable:true});if(!c)return;
+  c.on('open',()=>{me.at=Date.now();tell(c,{k:'hello',token:me.token})});
+  c.on('data',d=>{if(me.c!==c)return;let v;try{v=JSON.parse(d)}catch{return}me.at=Date.now();if(me.note){me.note='';if(v.kind==='pong')renderPhone()}
+    if(v.kind==='pong')return;me.seen=true;
+    const o=me.v,fresh=!o||o.kind!==v.kind||o.step!==v.step;me.v=v;
+    if(fresh){me.shown=false;me.sel=-1;me.roleOpen=false;if(['role','pick','tiles','peek','veto','vote'].includes(v.kind)&&navigator.vibrate)try{navigator.vibrate(120)}catch{}}
+    renderPhone()});
+}
+setInterval(()=>{
+  if(me&&me.code){if(me.c&&me.c.open)tell(me.c,{k:'ping'});if(Date.now()-me.at>10000){if(me.seen){me.note='Reconnecting';renderPhone()}dial()}}
+  else if(phonesOn()||st.view==='lobby'){const o=offline().join();if(o!==wasOff){wasOff=o;render()}}
+},3000);
+let wasOff='';
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();if(me&&me.code&&Date.now()-me.at>4000)dial()}});
+let lock=null;
+async function wake(){try{if((me||phonesOn())&&navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch{}}
+const send=(k,x={})=>{if(me.c&&me.c.open)tell(me.c,{k,step:me.v&&me.v.step,...x});else{me.note='Reconnecting';dial();renderPhone()}};
+const roleText=r=>r.r==='L'?['You are a Liberal','You know nobody else. Find Hitler, and get Liberal policies through.']:r.r==='F'?['You are the Fascist',`${r.mate} is Hitler. Get Hitler elected Chancellor after three Fascist policies.`]:['You are Hitler',r.mate?`${r.mate} is your Fascist. Stay trusted, then get elected Chancellor after three Fascist policies.`:'You are alone. Pass as a Liberal until three Fascist policies are out, then get elected Chancellor.'];
+function phoneBody(){
+  const v=me.v,go=(id,a,t,x='')=>`<button class="go" id="${id}" data-a="${a}" ${x}>${t}</button>`;
+  if(!me.code||!v)return `<h2>Join a game</h2><form class="stack" id="codeform"><label for="codein">Room code on the laptop</label><input type="text" id="codein" class="codein" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"><button class="go" id="codego">Join</button></form><button id="hostit" data-a="hostit">Host a game on this device instead</button>`;
+  if(v.kind==='join')return `<h2>Take your chair</h2>${v.msg?`<p><b>${esc(v.msg)}</b></p>`:''}<label for="myname">Your name</label><input type="text" id="myname" maxlength="14" autocomplete="off" value="${esc(me.name)}"><p>Where are you sitting? Chairs go clockwise.</p><div class="choices">${v.chairs.map((c,n)=>`<button data-a="sit" data-i="${c.i}" id="sit${c.i}"${c.taken?' disabled':''}>Chair ${n+1}${c.name?`, ${esc(c.name)}`:''}${c.taken?' (taken)':''}</button>`).join('')}</div>`;
+  if(v.kind==='todo'){const t=v.todo,[h,...r]=t.steps;return `${t.mark?`<div class="bigmark" style="fill:var(--${t.mark==='L'?'lib':'fas'})">${mark(t.mark)}</div>`:''}<h2>${esc(h)}</h2>${r.length?`<ul class="steps">${r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${t.said.map(x=>`<p>${esc(x)}</p>`).join('')}${go('pdone','p-done','Done')}<p class="note">One person taps this for everyone.</p>`}
+  if(v.kind==='role'){if(!me.shown)return `<h2>Your secret role</h2><p>Make sure nobody can see your screen.</p>${go('pshow','p-show','Show my role')}`;const[a,b]=roleText(v.role);return `<h2>${a}</h2><p>${esc(b)}</p>${go('pready','p-ready','Got it, hide it')}`}
+  if(v.kind==='wait')return `<h2>${esc(v.head)}</h2><p>${esc(v.text)}</p>`;
+  if(v.kind==='vote')return `<h2>${esc(v.p)} and ${esc(v.c)}?</h2><p>${esc(v.p)} proposes ${esc(v.c)} as Chancellor.${v.late?` If ${esc(v.c)} is Hitler and this passes, the Fascists win.`:''}</p><div class="jn"><button id="pja" data-a="p-vote" data-v="1" aria-pressed="${v.mine===true}">Ja</button><button id="pnein" data-a="p-vote" data-v="0" aria-pressed="${v.mine===false}">Nein</button></div><p>${v.mine===null?'Nobody sees your vote until everyone has voted.':'Vote sent. You can change it until everyone has voted.'}</p>${v.back?'<button id="pback" data-a="p-back">Pick someone else</button>':''}`;
+  if(v.kind==='pick'){const k=v.use==='kill';return `<h2>${k?'Execute someone':'You are President'}</h2><p>${k?'If it is Hitler, the Liberals win.':'Who should be Chancellor?'}</p><div class="choices votes">${v.opts.map(([i,n])=>`<button id="pk${i}" data-a="p-pick" data-i="${i}" class="${k&&me.sel===i?'sure':''}">${k&&me.sel===i?`Yes, execute ${esc(n)}`:esc(n)}</button>`).join('')}</div>`}
+  if(v.kind==='tiles'||v.kind==='peek'){
+    const d=v.use==='discard',pk=v.kind==='peek';
+    if(!me.shown)return `<h2>${pk?'Look at the next three tiles':d?'You drew three tiles':`${esc(v.p)} handed you two tiles`}</h2><p>Make sure nobody can see your screen.</p>${go('pshow','p-show','Show the tiles')}`;
+    if(pk)return `<h2>Next three, in order</h2><div class="hand">${v.tiles.map(t=>`<figure>${tile(t)}${TEAM[t]}</figure>`).join('')}</div>${go('ppeeked','p-peeked','Hide them')}`;
+    return `<h2>${d?'Discard one':'Enact one'}</h2><p>${d?`The other two go to ${esc(v.c)}.`:'It goes on the board. The other is discarded in secret.'}</p><div class="hand">${v.tiles.map((t,k)=>`<button id="pt${k}" data-a="p-tile" data-i="${k}" aria-pressed="${me.sel===k}">${tile(t)}${TEAM[t]}</button>`).join('')}</div>${go('pplay','p-play',d?'Discard it':'Enact it',me.sel<0?'disabled':'')}${v.veto?'<button id="pveto" data-a="p-askveto">Ask for a veto instead</button>':''}${v.refused?`<p>${esc(v.p)} refused the veto, so you must enact one.</p>`:''}`;
+  }
+  if(v.kind==='veto')return `<h2>${esc(v.c)} asks for a veto</h2><p>Agree, and both tiles are discarded. It counts as a failed government.</p>${go('pvy','p-veto','Agree','data-v="1"')}<button id="pvn" data-a="p-veto" data-v="0">Refuse</button>`;
+  if(v.kind==='over')return `<h2>${v.winner==='L'?'The Liberals win':'The Fascists win'}</h2><p>${esc(v.reason)}.</p><ul class="steps">${v.all.map(([n,r])=>`<li>${esc(n)}: ${TEAM[r]}</li>`).join('')}</ul><p>Start the next game on the laptop.</p>`;
+  return '';
+}
+function renderPhone(){
+  const v=me.v,f=document.activeElement&&document.activeElement.id,val=$('codein')&&$('codein').value,nam=$('myname')&&$('myname').value;
+  document.body.dataset.view='phone';document.body.dataset.kind=v?v.kind:'';document.body.dataset.won=v&&v.kind==='over'?v.winner:'';$('cover').hidden=true;
+  $('tools').innerHTML=v&&v.role&&v.kind!=='role'&&v.kind!=='over'?`<button id="myrole" data-a="p-role">${me.roleOpen?'Hide role':'My role'}</button>`:'';
+  document.querySelector('header h1').textContent=v&&v.name?v.name:'Secret Hitler for four';
+  const r=me.roleOpen&&v&&v.role?roleText(v.role):null;
+  $('app').innerHTML=`<div class="ph stack">${me.note?`<p class="news-line" role="status">${esc(me.note)}</p>`:''}<section class="stack" aria-live="polite">${r?`<h2>${r[0]}</h2><p>${esc(r[1])}</p><button class="go" id="rolehide" data-a="p-role">Hide role</button>`:phoneBody()}</section></div>`;
+  if($('codein')&&val!=null)$('codein').value=val;if($('myname')&&nam!=null)$('myname').value=nam;
+  const e=f&&$(f);if(e)e.focus({preventScroll:true});
+}
+const PA={
+  'p-show':()=>{me.shown=true;renderPhone()},'p-role':()=>{me.roleOpen=!me.roleOpen;renderPhone()},
+  'p-ready':()=>{me.shown=false;send('ready');renderPhone()},'p-done':()=>send('done'),'p-back':()=>send('back'),
+  'p-vote':d=>send('vote',{yes:d.v==='1'}),'p-pick':d=>{if(me.v.use==='kill'&&me.sel!==d.i){me.sel=d.i;return renderPhone()}send(me.v.use,{i:d.i})},
+  'p-tile':d=>{me.sel=d.i;renderPhone()},'p-play':()=>{const i=me.sel;send('tile',{i})},'p-askveto':()=>send('askveto'),'p-peeked':()=>{send('peeked')},'p-veto':d=>send('veto',{yes:d.v==='1'}),
+  sit:d=>{me.name=$('myname').value.trim().slice(0,14);saveMe();send('join',{seat:d.i,name:me.name,token:me.token})},
+  hostit:()=>{if(me.peer)try{me.peer.destroy()}catch{}me=null;history_clear();document.querySelector('header h1').textContent='Secret Hitler for four';render()}
+};
+const history_clear=()=>{try{window.history.replaceState(null,'',location.pathname)}catch{}};
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='codeform'){const c=$('codein').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5){me.note='The code has five letters.';return renderPhone()}me.code=c;me.note='Connecting';me.seen=false;dial();renderPhone()}});
