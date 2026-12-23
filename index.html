@@ -2769,7 +2769,7 @@ const newCode=()=>Array.from({length:5},()=>ABC[Math.floor(rng()*ABC.length)]).j
 const phonesOn=()=>st.phones&&!!st.s&&!allBots();
 const allReady=()=>st.ready.every(Boolean);
 const people=()=>chairs().filter(i=>!st.bots[i]);
-let host=null,links={},heard={},net='';
+let host=null,links={},heard={},net='',guests=new Set(); // guests: phones still choosing a chair
 const isOn=i=>!!links[i]&&links[i].open&&Date.now()-(heard[i]||0)<13000;
 function openRoom(){
   if(host||!window.Peer)return;
@@ -2789,18 +2789,20 @@ function openRoom(){
     c.on('close',()=>{if(c.seat>=0&&links[c.seat]===c){delete links[c.seat];render()}});
   });
 }
-function closeRoom(){const h=host;host=null;links={};if(h)try{h.destroy()}catch{}}
+function closeRoom(){const h=host;host=null;links={};guests.clear();if(h)try{h.destroy()}catch{}}
 const tell=(c,o)=>{try{c.open&&c.send(JSON.stringify(o))}catch{}};
 function seatOf(token){return typeof token==='string'&&token.length>9?st.tokens.findIndex((t,i)=>t===token&&chairs().includes(i)&&!st.bots[i]):-1}
 const joinView=msg=>({kind:'join',msg:msg||'',chairs:people().map(i=>({i,name:st.s?st.s.names[i]:st.names[i],taken:!!st.tokens[i]}))});
-function attach(c,i){const old=links[i];links[i]=c;c.seat=i;c.last='';heard[i]=Date.now();if(old&&old!==c){old.seat=-1;try{old.close()}catch{}}render()}
+/* c.last holds the plain list, so push() keeps a message on screen until a chair really changes. */
+const offer=(c,msg)=>{guests.add(c);c.last=JSON.stringify(joinView());tell(c,joinView(msg))};
+function attach(c,i){const old=links[i];guests.delete(c);links[i]=c;c.seat=i;c.last='';heard[i]=Date.now();if(old&&old!==c){old.seat=-1;try{old.close()}catch{}}render()}
 function hear(c,m){
   if(c.seat>=0)heard[c.seat]=Date.now();
   if(m.k==='ping')return tell(c,{kind:'pong'});
-  if(m.k==='hello'){const i=seatOf(m.token);return i>=0?attach(c,i):tell(c,joinView())}
+  if(m.k==='hello'){const i=seatOf(m.token);return i>=0?attach(c,i):offer(c)}
   if(m.k==='join'){
     const i=m.seat;if(!people().includes(i)||typeof m.token!=='string'||m.token.length<10||m.token.length>60)return;
-    if(st.tokens[i]&&st.tokens[i]!==m.token)return tell(c,joinView('That chair was just taken.'));
+    if(st.tokens[i]&&st.tokens[i]!==m.token)return offer(c,'That chair was just taken.');
     st.tokens=st.tokens.map((t,j)=>t===m.token&&j!==i?null:t);st.tokens[i]=m.token;
     const n=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,14);if(n&&!st.s)st.names[i]=n;
     return attach(c,i);
@@ -2851,6 +2853,8 @@ function viewFor(i){
 function push(){
   if(!host)return;
   for(const i of people()){const c=links[i];if(!c||!c.open)continue;const v=viewFor(i),t=JSON.stringify(v);if(c.last!==t){c.last=t;tell(c,v)}}
+  const v=joinView(),t=JSON.stringify(v);
+  for(const c of guests){if(!c.open||c.seat>=0)guests.delete(c);else if(c.last!==t){c.last=t;tell(c,v)}}
 }
 /* ---- laptop screens for phone play ---- */
 const joinURL=()=>location.href.split('#')[0]+'#'+st.code;
@@ -2897,8 +2901,9 @@ function link(){
   if(me.c)try{me.c.close()}catch{}
   const c=me.c=me.peer.connect(PRE+me.code,{reliable:true});if(!c)return;
   c.on('open',()=>{me.at=Date.now();tell(c,{k:'hello',token:me.token})});
-  c.on('data',d=>{if(me.c!==c)return;let v;try{v=JSON.parse(d)}catch{return}me.at=Date.now();if(me.note){me.note='';if(v.kind==='pong')renderPhone()}
+  c.on('data',d=>{if(me.c!==c)return;let v;try{v=JSON.parse(d)}catch{return}me.at=Date.now();const noted=me.note;if(me.note){me.note='';if(v.kind==='pong')renderPhone()}
     if(v.kind==='pong')return;me.seen=true;
+    if(!noted&&!v.msg&&v.kind==='join'&&me.v&&me.v.kind==='join'&&patchChairs(v))return;
     const o=me.v,fresh=!o||o.kind!==v.kind||o.step!==v.step;me.v=v;
     if(fresh){me.shown=false;me.sel=-1;me.roleOpen=false;if(['role','pick','tiles','peek','veto','vote'].includes(v.kind)&&navigator.vibrate)try{navigator.vibrate(120)}catch{}}
     renderPhone()});
@@ -2913,10 +2918,17 @@ let lock=null;
 async function wake(){try{if((me||phonesOn())&&navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch{}}
 const send=(k,x={})=>{if(me.c&&me.c.open)tell(me.c,{k,step:me.v&&me.v.step,...x});else{me.note='Reconnecting';dial();renderPhone()}};
 const roleText=r=>r.r==='L'?['You are a Liberal','You know nobody else. Find Hitler, and get Liberal policies through.']:r.r==='F'?['You are the Fascist',`${r.mate} is Hitler. Get Hitler elected Chancellor after three Fascist policies.`]:['You are Hitler',r.mate?`${r.mate} is your Fascist. Stay trusted, then get elected Chancellor after three Fascist policies.`:'You are alone. Pass as a Liberal until three Fascist policies are out, then get elected Chancellor.'];
+const chairText=c=>`Chair ${c.i+1}${c.name?`, ${c.name}`:''}${c.taken?' (taken)':''}`;
+/* Updates the chair buttons in place, so a phone keyboard stays open while someone types their name. */
+function patchChairs(v){
+  const b=v.chairs.map(c=>$('sit'+c.i));
+  if(b.some(x=>!x)||document.querySelectorAll('[data-a=sit]').length!==b.length)return false;
+  me.v=v;v.chairs.forEach((c,n)=>{b[n].disabled=c.taken;b[n].textContent=chairText(c)});return true;
+}
 function phoneBody(){
   const v=me.v,go=(id,a,t,x='')=>`<button class="go" id="${id}" data-a="${a}" ${x}>${t}</button>`;
   if(!me.code||!v)return `<h2>Join a game</h2><form class="stack" id="codeform"><label for="codein">Room code on the laptop</label><input type="text" id="codein" class="codein" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"><button class="go" id="codego">Join</button></form><button id="hostit" data-a="hostit">Host a game on this device instead</button>`;
-  if(v.kind==='join')return `<h2>Take your chair</h2>${v.msg?`<p><b>${esc(v.msg)}</b></p>`:''}<label for="myname">Your name</label><input type="text" id="myname" maxlength="14" autocomplete="off" value="${esc(me.name)}"><p>Where are you sitting? Chairs go clockwise.</p><div class="choices">${v.chairs.map(c=>`<button data-a="sit" data-i="${c.i}" id="sit${c.i}"${c.taken?' disabled':''}>Chair ${c.i+1}${c.name?`, ${esc(c.name)}`:''}${c.taken?' (taken)':''}</button>`).join('')}</div>`;
+  if(v.kind==='join')return `<h2>Take your chair</h2>${v.msg?`<p><b>${esc(v.msg)}</b></p>`:''}<label for="myname">Your name</label><input type="text" id="myname" maxlength="14" autocomplete="off" value="${esc(me.name)}"><p>Where are you sitting? Chairs go clockwise.</p><div class="choices">${v.chairs.map(c=>`<button data-a="sit" data-i="${c.i}" id="sit${c.i}"${c.taken?' disabled':''}>${esc(chairText(c))}</button>`).join('')}</div>`;
   if(v.kind==='todo'){const t=v.todo,[h,...r]=t.steps;return `${t.mark?`<div class="bigmark" style="fill:var(--${t.mark==='L'?'lib':'fas'})">${mark(t.mark)}</div>`:''}<h2>${esc(h)}</h2>${r.length?`<ul class="steps">${r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${t.said.map(x=>`<p>${esc(x)}</p>`).join('')}${go('pdone','p-done','Done')}<p class="note">One person taps this for everyone.</p>`}
   if(v.kind==='role'){if(!me.shown)return `<h2>Your secret role</h2><p>Make sure nobody can see your screen.</p>${go('pshow','p-show','Show my role')}`;const[a,b]=roleText(v.role);return `<h2>${a}</h2><p>${esc(b)}</p>${go('pready','p-ready','Got it, hide it')}`}
   if(v.kind==='wait')return `<h2>${esc(v.head)}</h2><p>${esc(v.text)}</p>`;
@@ -2985,7 +2997,7 @@ const A={
   start:()=>{if(st.phones&&!sb().every(Boolean)){st.view='lobby';openRoom();render();scrollTo(0,0)}else deal()},
   begin:()=>{if(people().every(i=>st.tokens[i]))deal()},unlobby:()=>{closeRoom();st.view='setup';render()},
   room:()=>{$('rules').innerHTML=roomHTML();$('rules').showModal()},
-  free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;tell(c,joinView('Your chair was freed on the laptop.'))}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
+  free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;offer(c,'Your chair was freed on the laptop.')}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
   joinmode:()=>startPhone(''),again:deal,setup:()=>{if(st.phones){closeRoom()}st.view='setup';st.s=null;st.todo=st.flip=null;after()},
   quit:()=>{if(st.s.phase==='over'||sel===-9)A.setup();else{sel=-9;render()}},
