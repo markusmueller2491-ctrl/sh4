@@ -53,7 +53,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - `viewFor(seat)` builds everything a phone receives. **Any new secret must pass through it**, for that seat only.
 - `obey(seat, message)` checks every phone action against the seat, the phase and a step number, which drops late or repeated taps.
 - Each phone keeps a random token in its browser. The token gets it back into its chair after a reload.
-- The game is saved in the laptop's browser under `sh4-v3`. After a reload the app asks whether to continue or deal new roles. A new deal is the main choice if nobody has voted yet or the game is over an hour old. Changing the key discards every saved game.
+- The game is saved in the laptop's browser under `sh4-v3`. After a reload the app asks whether to continue or deal new roles. A new deal is the main choice if nobody has voted yet or the game is over an hour old. Changing the key discards every saved game. **Reshuffle roles** deals a new game to the same chairs at any time, after a second tap.
 - Computer players use only what their seat may know. They reason from the tiles they handled and which governments enacted what. They ignore votes and what people say.
 - Opened as a local file, the app turns phones off and works offline with one shared laptop.
 

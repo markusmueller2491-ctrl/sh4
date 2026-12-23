@@ -3,7 +3,7 @@ function render(){
   if(me)return renderPhone();
   const f=document.activeElement&&document.activeElement.id;
   document.body.dataset.view=st.view;$('app').innerHTML=st.view==='setup'?setup():st.view==='lobby'?lobby():tableOn()?table():game();
-  $('tools').innerHTML=`${st.view==='setup'&&online?'<button id="joinb" data-a="joinmode">Join with a code</button>':''}<button id="rulesb" data-a="rules">Rules</button>${st.view==='game'?`${phonesOn()?'<button id="roomb" data-a="room">Room</button>':''}${st.s.phase!=='over'&&!allBots()&&!phonesOn()?`<select id="forgot" aria-label="Forgot your role? Choose your name" style="width:auto"><option value="">Forgot role?</option>${st.s.roles.map((_,i)=>i).filter(i=>!st.s.bots[i]).map(i=>`<option value="${i}">${nm(i)}</option>`).join('')}</select>`:''}<button id="quit" data-a="quit">${sel===-9?'Yes, end this game':'End game'}</button>`:''}`;
+  $('tools').innerHTML=`${st.view==='setup'&&online?'<button id="joinb" data-a="joinmode">Join with a code</button>':''}<button id="rulesb" data-a="rules">Rules</button>${st.view==='game'?`${phonesOn()?'<button id="roomb" data-a="room">Room</button>':''}${st.s.phase!=='over'&&!allBots()&&!phonesOn()?`<select id="forgot" aria-label="Forgot your role? Choose your name" style="width:auto"><option value="">Forgot role?</option>${st.s.roles.map((_,i)=>i).filter(i=>!st.s.bots[i]).map(i=>`<option value="${i}">${nm(i)}</option>`).join('')}</select>`:''}${st.s.phase!=='over'?`<button id="reshuffle" data-a="reshuffle">${sel===-8?'Yes, deal new roles':'Reshuffle roles'}</button>`:''}<button id="quit" data-a="quit">${sel===-9?'Yes, end this game':'End game'}</button>`:''}`;
   const c=st.view==='game'?cover():'';$('cover').hidden=!c;$('cover').innerHTML=c?`<div>${c}</div>`:'';
   $('app').inert=!!c;document.querySelector('header').inert=!!c;
   const e=(f&&$(f))||(c&&$('cover').querySelector('.go'));if(e)e.focus({preventScroll:true});
@@ -35,6 +35,7 @@ const A={
   free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;offer(c,'Your chair was freed on the laptop.')}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
   joinmode:()=>startPhone(''),again:deal,setup:()=>{if(st.phones){closeRoom()}st.view='setup';st.s=null;st.todo=st.flip=null;after()},
+  reshuffle:()=>{if(sel===-8)deal();else{sel=-8;render()}}, // same players and chairs, new roles and an empty board
   quit:()=>{if(st.s.phase==='over'||sel===-9)A.setup();else{sel=-9;render()}},
   resume:()=>{resume=false;render()},
   show:()=>{show=true;render()},hiderole:()=>{peekRole=-1;show=false;render()},
