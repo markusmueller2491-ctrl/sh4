@@ -18,12 +18,13 @@ const nextHuman=i=>{for(let k=i+1;k<st.s.roles.length;k++)if(!st.s.bots[k])retur
 /* Roles can be shuffled on the setup screen and wait in st.next. They count only for the same rules and seats. */
 let mixes=0;
 const mixKey=()=>JSON.stringify([st.mode,st.humanHitler,sb()]),drawRoles=()=>newGame(cfgNow(),[],sb(),rng).roles;
-/* A deal never gives everyone the same roles as the last one. Lone Hitler is exempt: there it would clear the last Hitler. */
+/* The people never all get the roles they had last game. If that cannot be (one person who is always Hitler), the
+   computers' roles change instead. Lone Hitler is exempt: there it would clear the last Hitler. */
 function nextRoles(names){
-  const who=r=>names.map((n,i)=>n+':'+r[i]).sort().join('|');
+  const who=(r,all)=>names.map((n,i)=>all||!st.bots[i]?n+':'+r[i]:'').sort().join('|'),was=st.last||{};
   let r=st.next&&st.next.key===mixKey()?st.next.roles:drawRoles();
-  if(st.mode==='five')for(let k=0;k<200&&who(r)===st.last;k++)r=drawRoles();
-  st.last=who(r);st.next=null;mixes=0;return r;
+  if(st.mode==='five')for(const all of[false,true]){let k=0;while(k++<200&&who(r,all)===was[all?'all':'people'])r=drawRoles();if(k<=200)break}
+  st.last={people:who(r,false),all:who(r,true)};st.next=null;mixes=0;return r;
 }
 function deal(){
   resume=false;peekRole=-1;

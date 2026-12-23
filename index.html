@@ -2666,7 +2666,7 @@ function setup(){
   <p>${own?'Choose Person or Computer for each chair, clockwise around the table. People add their own names on their phones.':`List everyone in turn order.${st.mode==='five'?' The computer is your fifth player.':''}`}</p>
   <div class="chairs">${chairs().map(i=>`<div class="seatrow">${own?`<span class="chair"><b>Chair ${i+1}</b>${st.names[i]?`, ${esc(st.names[i])}`:''}</span>`:`<input type="text" id="n${i}" maxlength="14" autocomplete="off" aria-label="Name for seat ${i+1}" placeholder="${label(i)}" value="${esc(st.names[i])}">`}<div class="seg" role="group" aria-label="${own?'Chair':'Seat'} ${i+1}"><button id="h${i}" data-a="human" data-i="${i}" aria-pressed="${!st.bots[i]}">Person</button><button id="b${i}" data-a="bot" data-i="${i}" aria-pressed="${st.bots[i]}">Computer</button></div></div>`).join('')}</div>
   <div class="row"><button class="go" id="start" data-a="start">${!people?'Watch the bots play':st.phones?'Open the room':'Deal the roles'}</button><button id="allb" data-a="allbots">${people?'Make every seat a computer':'Back to four people'}</button><button id="mix" data-a="mix">Reshuffle roles</button></div>
-  <div role="status">${mixes&&st.next&&st.next.key===mixKey()?`<p><b>Roles shuffled${mixes>1?` ${mixes} times`:''}.</b> They are dealt when the game starts.${st.mode==='five'?' They are never all the same as last game.':''}</p>`:''}</div>
+  <div role="status">${mixes&&st.next&&st.next.key===mixKey()?`<p><b>Roles shuffled${mixes>1?` ${mixes} times`:''}.</b> They are dealt when the game starts.${st.mode==='five'&&(people>1||people===1&&!st.humanHitler)?` ${people>1?'The people never all get the same roles as last game.':'You never get the same role as last game.'}`:''}</p>`:''}</div>
   <label class="check" for="ph"><input type="checkbox" id="ph"${st.phones?' checked':''}${online?'':' disabled'}><span><b>Everyone plays on their own phone</b><br>${online?'Roles, votes and tiles go to the phones. The laptop stays put.':'Needs the web version of this page. This is a file on your laptop.'}</span></label>
   <label class="check" for="tm"><input type="checkbox" id="tm"${st.table?' checked':''}><span><b>Table mode: we have the physical game</b><br>The app tells you what to place and move on your own board.</span></label></section>
   <section class="panel stack"><h2>Which rules?</h2><div class="modes">
@@ -3000,12 +3000,13 @@ const nextHuman=i=>{for(let k=i+1;k<st.s.roles.length;k++)if(!st.s.bots[k])retur
 /* Roles can be shuffled on the setup screen and wait in st.next. They count only for the same rules and seats. */
 let mixes=0;
 const mixKey=()=>JSON.stringify([st.mode,st.humanHitler,sb()]),drawRoles=()=>newGame(cfgNow(),[],sb(),rng).roles;
-/* A deal never gives everyone the same roles as the last one. Lone Hitler is exempt: there it would clear the last Hitler. */
+/* The people never all get the roles they had last game. If that cannot be (one person who is always Hitler), the
+   computers' roles change instead. Lone Hitler is exempt: there it would clear the last Hitler. */
 function nextRoles(names){
-  const who=r=>names.map((n,i)=>n+':'+r[i]).sort().join('|');
+  const who=(r,all)=>names.map((n,i)=>all||!st.bots[i]?n+':'+r[i]:'').sort().join('|'),was=st.last||{};
   let r=st.next&&st.next.key===mixKey()?st.next.roles:drawRoles();
-  if(st.mode==='five')for(let k=0;k<200&&who(r)===st.last;k++)r=drawRoles();
-  st.last=who(r);st.next=null;mixes=0;return r;
+  if(st.mode==='five')for(const all of[false,true]){let k=0;while(k++<200&&who(r,all)===was[all?'all':'people'])r=drawRoles();if(k<=200)break}
+  st.last={people:who(r,false),all:who(r,true)};st.next=null;mixes=0;return r;
 }
 function deal(){
   resume=false;peekRole=-1;
