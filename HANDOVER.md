@@ -53,7 +53,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - `viewFor(seat)` builds everything a phone receives. **Any new secret must pass through it**, for that seat only.
 - `obey(seat, message)` checks every phone action against the seat, the phase and a step number, which drops late or repeated taps.
 - Each phone keeps a random token in its browser. The token gets it back into its chair after a reload.
-- The game is saved in the laptop's browser under `sh4-v3`. After a reload the app asks whether to continue or deal new roles. A new deal is the main choice if nobody has voted yet or the game is over an hour old. Changing the key discards every saved game. **Reshuffle roles** deals a new game to the same chairs at any time, after a second tap.
+- The game is saved in the laptop's browser under `sh4-v3`. After a reload the app asks whether to continue or deal new roles. A new deal is the main choice if nobody has voted yet or the game is over an hour old. Changing the key discards every saved game. **Reshuffle roles** deals a new game to the same chairs at any time, after a second tap. On the setup screen it shuffles the roles that the next game will use.
 - Computer players use only what their seat may know. They reason from the tiles they handled and which governments enacted what. They ignore votes and what people say.
 - Opened as a local file, the app turns phones off and works offline with one shared laptop.
 
@@ -63,6 +63,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - **No 2 against 2 mode.** It was removed because two Fascists who always vote No can block every government. Liberals then won about 38% of games on luck alone.
 - **Lone Hitler** is a four-seat house rule without a computer: 5 Liberal and 11 Fascist tiles, and both sides need 5 policies.
 - **"Hitler is always a person"** is on by default, at the owner's request. The computer can still be the Fascist, in about 1 game in 4. The computer players are not told about this setting.
+- **No two games in a row have the same full set of roles**, at the owner's request. One person can still get the same role again. Lone Hitler is exempt, because there it would tell everyone that the last Hitler is now a Liberal.
 - **Votes stay hidden until everyone has voted.** Then all votes are shown, as in the real game.
 - **With phones, people type their names on their phones.** The laptop only sets which chairs are people. Without phones, names are typed on the laptop. Chair numbers are the same on the laptop and the phones. Before the deal, the arrows on the join screen change the order, computer included.
 - **The app is the draw pile**, because the computer cannot see cardboard tiles.

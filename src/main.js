@@ -15,11 +15,21 @@ const botTurn=()=>{const s=st.s;return s.phase!=='over'&&(s.phase==='vote'?allBo
 function botGo(){if(botTurn())move(s=>botStep(s,rng))}
 function after(){show=false;sel=-1;ballots=st.s?st.s.roles.map(()=>null):[];render()}
 const nextHuman=i=>{for(let k=i+1;k<st.s.roles.length;k++)if(!st.s.bots[k])return k;return-1};
+/* Roles can be shuffled on the setup screen and wait in st.next. They count only for the same rules and seats. */
+let mixes=0;
+const mixKey=()=>JSON.stringify([st.mode,st.humanHitler,sb()]),drawRoles=()=>newGame(cfgNow(),[],sb(),rng).roles;
+/* A deal never gives everyone the same roles as the last one. Lone Hitler is exempt: there it would clear the last Hitler. */
+function nextRoles(names){
+  const who=r=>names.map((n,i)=>n+':'+r[i]).sort().join('|');
+  let r=st.next&&st.next.key===mixKey()?st.next.roles:drawRoles();
+  if(st.mode==='five')for(let k=0;k<200&&who(r)===st.last;k++)r=drawRoles();
+  st.last=who(r);st.next=null;mixes=0;return r;
+}
 function deal(){
   resume=false;peekRole=-1;
   const names=chairs().map(i=>st.names[i].trim()||label(i));
   names.forEach((n,i)=>{if(names.indexOf(n)<i)names[i]=`${n} ${i+1}`});
-  st.s=newGame(cfgNow(),names,sb(),rng);st.view='game';st.paused=false;st.step++;st.ready=[...st.s.bots];st.cast=st.s.roles.map(()=>null);st.roleAt=st.phones?-1:nextHuman(-1);st.flip=null;st.todo=tableOn()?firstChores():null;after();scrollTo(0,0);
+  st.s=newGame(cfgNow(),names,sb(),rng);st.s.roles=nextRoles(names);st.view='game';st.paused=false;st.step++;st.ready=[...st.s.bots];st.cast=st.s.roles.map(()=>null);st.roleAt=st.phones?-1:nextHuman(-1);st.flip=null;st.todo=tableOn()?firstChores():null;after();scrollTo(0,0);
 }
 /* With phones on the laptop cannot edit names, so a chair that changes hands starts without one. */
 function setSeat(i,bot){if(st.phones&&st.bots[i]!==bot)st.names[i]='';st.bots[i]=bot;render()}
@@ -35,6 +45,7 @@ const A={
   free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;offer(c,'Your chair was freed on the laptop.')}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
   joinmode:()=>startPhone(''),again:deal,setup:()=>{if(st.phones){closeRoom()}st.view='setup';st.s=null;st.todo=st.flip=null;after()},
+  mix:()=>{st.next={key:mixKey(),roles:drawRoles()};mixes++;render()},
   reshuffle:()=>{if(sel===-8)deal();else{sel=-8;render()}}, // same players and chairs, new roles and an empty board
   quit:()=>{if(st.s.phase==='over'||sel===-9)A.setup();else{sel=-9;render()}},
   resume:()=>{resume=false;render()},
