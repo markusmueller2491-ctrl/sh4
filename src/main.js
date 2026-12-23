@@ -21,15 +21,17 @@ function deal(){
   names.forEach((n,i)=>{if(names.indexOf(n)<i)names[i]=`${n} ${i+1}`});
   st.s=newGame(cfgNow(),names,sb(),rng);st.view='game';st.paused=false;st.step++;st.ready=[...st.s.bots];st.cast=st.s.roles.map(()=>null);st.roleAt=st.phones?-1:nextHuman(-1);st.flip=null;st.todo=tableOn()?firstChores():null;after();scrollTo(0,0);
 }
+/* With phones on the laptop cannot edit names, so a chair that changes hands starts without one. */
+function setSeat(i,bot){if(st.phones&&st.bots[i]!==bot)st.names[i]='';st.bots[i]=bot;render()}
 const A={
-  human:d=>{st.bots[d.i]=false;render()},bot:d=>{st.bots[d.i]=true;render()},
+  human:d=>setSeat(d.i,false),bot:d=>setSeat(d.i,true),
   allbots:()=>{st.bots=sb().every(Boolean)?[false,false,false,false,true]:st.bots.map(()=>true);render()},
   mode:d=>{st.mode=d.m;st.fasTiles=PRESETS[d.m].fasTiles;st.test=null;render()},
   test:()=>{const b=$('test');b.textContent='Playing 2,000 games';b.disabled=true;setTimeout(()=>{const r=simulate(cfgNow(),2000,Math.random);st.test={L:Math.round(100*r.L/r.n),votes:Math.round(r.rounds/r.n)};render()},30)},
   start:()=>{if(st.phones&&!sb().every(Boolean)){st.view='lobby';openRoom();render();scrollTo(0,0)}else deal()},
   begin:()=>{if(people().every(i=>st.tokens[i]))deal()},unlobby:()=>{closeRoom();st.view='setup';render()},
   room:()=>{$('rules').innerHTML=roomHTML();$('rules').showModal()},
-  free:d=>{const c=links[d.i];st.tokens[d.i]=null;delete links[d.i];if(c){c.seat=-1;tell(c,joinView('Your chair was freed on the laptop.'))}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
+  free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;tell(c,joinView('Your chair was freed on the laptop.'))}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
   joinmode:()=>startPhone(''),again:deal,setup:()=>{if(st.phones){closeRoom()}st.view='setup';st.s=null;st.todo=st.flip=null;after()},
   quit:()=>{if(st.s.phase==='over'||sel===-9)A.setup();else{sel=-9;render()}},

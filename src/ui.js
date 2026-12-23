@@ -73,10 +73,10 @@ function flipStage(){
 }
 /* ---- setup ---- */
 function setup(){
-  const c=cfgNow(),t=st.test,people=sb().filter(b=>!b).length;
+  const c=cfgNow(),t=st.test,people=sb().filter(b=>!b).length,own=st.phones&&people>0; // own: people type their names on their phones
   return `<div class="setup"><section class="panel stack"><h2>Who is at the table?</h2>
-  <p>List everyone in turn order.${st.mode==='five'?' The computer is your fifth player.':''}</p>
-  <div class="chairs">${chairs().map(i=>`<div class="seatrow"><input type="text" id="n${i}" maxlength="14" autocomplete="off" aria-label="Name for seat ${i+1}" placeholder="${label(i)}" value="${esc(st.names[i])}"><div class="seg" role="group" aria-label="Seat ${i+1}"><button id="h${i}" data-a="human" data-i="${i}" aria-pressed="${!st.bots[i]}">Person</button><button id="b${i}" data-a="bot" data-i="${i}" aria-pressed="${st.bots[i]}">Computer</button></div></div>`).join('')}</div>
+  <p>${own?'Choose Person or Computer for each chair, clockwise around the table. People add their own names on their phones.':`List everyone in turn order.${st.mode==='five'?' The computer is your fifth player.':''}`}</p>
+  <div class="chairs">${chairs().map(i=>`<div class="seatrow">${own?`<span class="chair"><b>Chair ${i+1}</b>${st.names[i]?`, ${esc(st.names[i])}`:''}</span>`:`<input type="text" id="n${i}" maxlength="14" autocomplete="off" aria-label="Name for seat ${i+1}" placeholder="${label(i)}" value="${esc(st.names[i])}">`}<div class="seg" role="group" aria-label="${own?'Chair':'Seat'} ${i+1}"><button id="h${i}" data-a="human" data-i="${i}" aria-pressed="${!st.bots[i]}">Person</button><button id="b${i}" data-a="bot" data-i="${i}" aria-pressed="${st.bots[i]}">Computer</button></div></div>`).join('')}</div>
   <div class="row"><button class="go" id="start" data-a="start">${!people?'Watch the bots play':st.phones?'Open the room':'Deal the roles'}</button><button id="allb" data-a="allbots">${people?'Make every seat a computer':'Back to four people'}</button></div>
   <label class="check" for="ph"><input type="checkbox" id="ph"${st.phones?' checked':''}${online?'':' disabled'}><span><b>Everyone plays on their own phone</b><br>${online?'Roles, votes and tiles go to the phones. The laptop stays put.':'Needs the web version of this page. This is a file on your laptop.'}</span></label>
   <label class="check" for="tm"><input type="checkbox" id="tm"${st.table?' checked':''}><span><b>Table mode: we have the physical game</b><br>The app tells you what to place and move on your own board.</span></label></section>

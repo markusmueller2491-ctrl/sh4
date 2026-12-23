@@ -34,7 +34,7 @@ main{position:relative;padding:0 max(3vw,16px) 24px;max-width:1300px;margin:auto
 .panel{background:var(--card);padding:clamp(16px,2vw,24px)}
 .setup,.game{display:grid;gap:16px}.setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.game{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}
 @media(max-width:860px){.setup,.game{grid-template-columns:minmax(0,1fr)}.game .side{order:-1}}
-.chairs{display:grid;gap:8px}.seatrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.chairs{display:grid;gap:8px}.seatrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.chair{align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input[type=text],select{min-height:48px;border:2px solid var(--line);border-radius:0;background-color:var(--card);padding:4px 12px;width:100%}
 input::placeholder{color:var(--dim);opacity:1}
 select{appearance:none;padding-right:36px!important;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(-45deg,#0000 50%,currentColor 50%)!important;background-size:7px 7px;background-position:right 19px center,right 12px center;background-repeat:no-repeat}

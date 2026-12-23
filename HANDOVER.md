@@ -64,6 +64,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - **Lone Hitler** is a four-seat house rule without a computer: 5 Liberal and 11 Fascist tiles, and both sides need 5 policies.
 - **"Hitler is always a person"** is on by default, at the owner's request. The computer can still be the Fascist, in about 1 game in 4. The computer players are not told about this setting.
 - **Votes stay hidden until everyone has voted.** Then all votes are shown, as in the real game.
+- **With phones, people type their names on their phones.** The laptop only sets which chairs are people. Without phones, names are typed on the laptop. Chair numbers are the same on the laptop and the phones.
 - **The app is the draw pile**, because the computer cannot see cardboard tiles.
 - **Role screens look the same for every role**, so color cannot give anyone away.
 - **Play without phones** must keep working. It is the fallback if a phone or the network fails mid-game.

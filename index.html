@@ -37,7 +37,7 @@ main{position:relative;padding:0 max(3vw,16px) 24px;max-width:1300px;margin:auto
 .panel{background:var(--card);padding:clamp(16px,2vw,24px)}
 .setup,.game{display:grid;gap:16px}.setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.game{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}
 @media(max-width:860px){.setup,.game{grid-template-columns:minmax(0,1fr)}.game .side{order:-1}}
-.chairs{display:grid;gap:8px}.seatrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.chairs{display:grid;gap:8px}.seatrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.chair{align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input[type=text],select{min-height:48px;border:2px solid var(--line);border-radius:0;background-color:var(--card);padding:4px 12px;width:100%}
 input::placeholder{color:var(--dim);opacity:1}
 select{appearance:none;padding-right:36px!important;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(-45deg,#0000 50%,currentColor 50%)!important;background-size:7px 7px;background-position:right 19px center,right 12px center;background-repeat:no-repeat}
@@ -2660,10 +2660,10 @@ function flipStage(){
 }
 /* ---- setup ---- */
 function setup(){
-  const c=cfgNow(),t=st.test,people=sb().filter(b=>!b).length;
+  const c=cfgNow(),t=st.test,people=sb().filter(b=>!b).length,own=st.phones&&people>0; // own: people type their names on their phones
   return `<div class="setup"><section class="panel stack"><h2>Who is at the table?</h2>
-  <p>List everyone in turn order.${st.mode==='five'?' The computer is your fifth player.':''}</p>
-  <div class="chairs">${chairs().map(i=>`<div class="seatrow"><input type="text" id="n${i}" maxlength="14" autocomplete="off" aria-label="Name for seat ${i+1}" placeholder="${label(i)}" value="${esc(st.names[i])}"><div class="seg" role="group" aria-label="Seat ${i+1}"><button id="h${i}" data-a="human" data-i="${i}" aria-pressed="${!st.bots[i]}">Person</button><button id="b${i}" data-a="bot" data-i="${i}" aria-pressed="${st.bots[i]}">Computer</button></div></div>`).join('')}</div>
+  <p>${own?'Choose Person or Computer for each chair, clockwise around the table. People add their own names on their phones.':`List everyone in turn order.${st.mode==='five'?' The computer is your fifth player.':''}`}</p>
+  <div class="chairs">${chairs().map(i=>`<div class="seatrow">${own?`<span class="chair"><b>Chair ${i+1}</b>${st.names[i]?`, ${esc(st.names[i])}`:''}</span>`:`<input type="text" id="n${i}" maxlength="14" autocomplete="off" aria-label="Name for seat ${i+1}" placeholder="${label(i)}" value="${esc(st.names[i])}">`}<div class="seg" role="group" aria-label="${own?'Chair':'Seat'} ${i+1}"><button id="h${i}" data-a="human" data-i="${i}" aria-pressed="${!st.bots[i]}">Person</button><button id="b${i}" data-a="bot" data-i="${i}" aria-pressed="${st.bots[i]}">Computer</button></div></div>`).join('')}</div>
   <div class="row"><button class="go" id="start" data-a="start">${!people?'Watch the bots play':st.phones?'Open the room':'Deal the roles'}</button><button id="allb" data-a="allbots">${people?'Make every seat a computer':'Back to four people'}</button></div>
   <label class="check" for="ph"><input type="checkbox" id="ph"${st.phones?' checked':''}${online?'':' disabled'}><span><b>Everyone plays on their own phone</b><br>${online?'Roles, votes and tiles go to the phones. The laptop stays put.':'Needs the web version of this page. This is a file on your laptop.'}</span></label>
   <label class="check" for="tm"><input type="checkbox" id="tm"${st.table?' checked':''}><span><b>Table mode: we have the physical game</b><br>The app tells you what to place and move on your own board.</span></label></section>
@@ -2856,7 +2856,7 @@ function push(){
 const joinURL=()=>location.href.split('#')[0]+'#'+st.code;
 function qr(){try{const q=qrcode(0,'M');q.addData(joinURL());q.make();return q.createSvgTag({scalable:true,margin:2})}catch{return''}}
 const roomCard=()=>`<div class="room"><div class="qr" role="img" aria-label="QR code to join">${qr()}</div><div class="stack"><p>Scan the code, or open <b class="url">${esc(location.host+location.pathname)}</b> and type</p><div class="code" aria-label="Room code">${st.code}</div></div></div>`;
-const seatList=()=>`<div class="votes">${chairs().map(i=>`<div><span>${esc((st.s?st.s.names[i]:st.names[i])||label(i))}</span>${st.bots[i]?'<span class="note">Computer</span>':st.tokens[i]?`<span class="row"><span class="note">${isOn(i)?'Joined':'Phone offline'}</span><button data-a="free" data-i="${i}" id="free${i}">Free chair</button></span>`:'<span class="note">Waiting for a phone</span>'}</div>`).join('')}</div>`;
+const seatList=()=>`<div class="votes">${chairs().map(i=>`<div><span>${esc((st.s?st.s.names[i]:st.names[i])||(st.bots[i]?label(i):'Chair '+(i+1)))}</span>${st.bots[i]?'<span class="note">Computer</span>':st.tokens[i]?`<span class="row"><span class="note">${isOn(i)?'Joined':'Phone offline'}</span><button data-a="free" data-i="${i}" id="free${i}">Free chair</button></span>`:'<span class="note">Waiting for a phone</span>'}</div>`).join('')}</div>`;
 function lobby(){
   const ok=people().every(i=>st.tokens[i]);
   return `<div class="setup"><section class="panel stack"><h2>Join on your phone</h2>${net?`<p role="status"><b>${esc(net)}</b></p>`:''}${roomCard()}<p>Each person picks the chair they are sitting in. Chairs go clockwise.</p></section><section class="panel stack"><h2>${ok?'Everyone is here':'Who is in?'}</h2>${seatList()}<div class="row"><button class="go" id="begin" data-a="begin"${ok?'':' disabled'}>Deal the roles</button><button id="unlobby" data-a="unlobby">Back</button></div></section></div>`;
@@ -2916,7 +2916,7 @@ const roleText=r=>r.r==='L'?['You are a Liberal','You know nobody else. Find Hit
 function phoneBody(){
   const v=me.v,go=(id,a,t,x='')=>`<button class="go" id="${id}" data-a="${a}" ${x}>${t}</button>`;
   if(!me.code||!v)return `<h2>Join a game</h2><form class="stack" id="codeform"><label for="codein">Room code on the laptop</label><input type="text" id="codein" class="codein" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"><button class="go" id="codego">Join</button></form><button id="hostit" data-a="hostit">Host a game on this device instead</button>`;
-  if(v.kind==='join')return `<h2>Take your chair</h2>${v.msg?`<p><b>${esc(v.msg)}</b></p>`:''}<label for="myname">Your name</label><input type="text" id="myname" maxlength="14" autocomplete="off" value="${esc(me.name)}"><p>Where are you sitting? Chairs go clockwise.</p><div class="choices">${v.chairs.map((c,n)=>`<button data-a="sit" data-i="${c.i}" id="sit${c.i}"${c.taken?' disabled':''}>Chair ${n+1}${c.name?`, ${esc(c.name)}`:''}${c.taken?' (taken)':''}</button>`).join('')}</div>`;
+  if(v.kind==='join')return `<h2>Take your chair</h2>${v.msg?`<p><b>${esc(v.msg)}</b></p>`:''}<label for="myname">Your name</label><input type="text" id="myname" maxlength="14" autocomplete="off" value="${esc(me.name)}"><p>Where are you sitting? Chairs go clockwise.</p><div class="choices">${v.chairs.map(c=>`<button data-a="sit" data-i="${c.i}" id="sit${c.i}"${c.taken?' disabled':''}>Chair ${c.i+1}${c.name?`, ${esc(c.name)}`:''}${c.taken?' (taken)':''}</button>`).join('')}</div>`;
   if(v.kind==='todo'){const t=v.todo,[h,...r]=t.steps;return `${t.mark?`<div class="bigmark" style="fill:var(--${t.mark==='L'?'lib':'fas'})">${mark(t.mark)}</div>`:''}<h2>${esc(h)}</h2>${r.length?`<ul class="steps">${r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${t.said.map(x=>`<p>${esc(x)}</p>`).join('')}${go('pdone','p-done','Done')}<p class="note">One person taps this for everyone.</p>`}
   if(v.kind==='role'){if(!me.shown)return `<h2>Your secret role</h2><p>Make sure nobody can see your screen.</p>${go('pshow','p-show','Show my role')}`;const[a,b]=roleText(v.role);return `<h2>${a}</h2><p>${esc(b)}</p>${go('pready','p-ready','Got it, hide it')}`}
   if(v.kind==='wait')return `<h2>${esc(v.head)}</h2><p>${esc(v.text)}</p>`;
@@ -2975,15 +2975,17 @@ function deal(){
   names.forEach((n,i)=>{if(names.indexOf(n)<i)names[i]=`${n} ${i+1}`});
   st.s=newGame(cfgNow(),names,sb(),rng);st.view='game';st.paused=false;st.step++;st.ready=[...st.s.bots];st.cast=st.s.roles.map(()=>null);st.roleAt=st.phones?-1:nextHuman(-1);st.flip=null;st.todo=tableOn()?firstChores():null;after();scrollTo(0,0);
 }
+/* With phones on the laptop cannot edit names, so a chair that changes hands starts without one. */
+function setSeat(i,bot){if(st.phones&&st.bots[i]!==bot)st.names[i]='';st.bots[i]=bot;render()}
 const A={
-  human:d=>{st.bots[d.i]=false;render()},bot:d=>{st.bots[d.i]=true;render()},
+  human:d=>setSeat(d.i,false),bot:d=>setSeat(d.i,true),
   allbots:()=>{st.bots=sb().every(Boolean)?[false,false,false,false,true]:st.bots.map(()=>true);render()},
   mode:d=>{st.mode=d.m;st.fasTiles=PRESETS[d.m].fasTiles;st.test=null;render()},
   test:()=>{const b=$('test');b.textContent='Playing 2,000 games';b.disabled=true;setTimeout(()=>{const r=simulate(cfgNow(),2000,Math.random);st.test={L:Math.round(100*r.L/r.n),votes:Math.round(r.rounds/r.n)};render()},30)},
   start:()=>{if(st.phones&&!sb().every(Boolean)){st.view='lobby';openRoom();render();scrollTo(0,0)}else deal()},
   begin:()=>{if(people().every(i=>st.tokens[i]))deal()},unlobby:()=>{closeRoom();st.view='setup';render()},
   room:()=>{$('rules').innerHTML=roomHTML();$('rules').showModal()},
-  free:d=>{const c=links[d.i];st.tokens[d.i]=null;delete links[d.i];if(c){c.seat=-1;tell(c,joinView('Your chair was freed on the laptop.'))}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
+  free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;tell(c,joinView('Your chair was freed on the laptop.'))}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
   joinmode:()=>startPhone(''),again:deal,setup:()=>{if(st.phones){closeRoom()}st.view='setup';st.s=null;st.todo=st.flip=null;after()},
   quit:()=>{if(st.s.phase==='over'||sel===-9)A.setup();else{sel=-9;render()}},
