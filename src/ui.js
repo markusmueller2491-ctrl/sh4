@@ -1,12 +1,13 @@
 /* /ENGINE */
 {
-const $=id=>document.getElementById(id),KEY='sh4-v2';
+const $=id=>document.getElementById(id),KEY='sh4-v3';
+try{localStorage.removeItem('sh4-v2')}catch{} // games saved before the reset of 2026-12-23
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rng=()=>{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]/4294967296};
 const TEAM={L:'Liberal',F:'Fascist',H:'Hitler'};
 const fresh=()=>({view:'setup',mode:'five',fasTiles:PRESETS.five.fasTiles,humanHitler:true,table:true,phones:/^http/.test(location.protocol),code:'',tokens:[null,null,null,null,null],ready:[],cast:[],step:0,todo:null,flip:null,names:['','','','',''],bots:[false,false,false,false,true],s:null,roleAt:-1,pace:1200,paused:false,test:null});
 let st=fresh(),show=false,sel=-1,peekRole=-1,resume=false,ballots=[],timer=0;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const save=()=>{if(!resume)st.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const nm=i=>esc(st.s.names[i]);
 const cfgNow=()=>({...PRESETS[st.mode],fasTiles:st.fasTiles,humanHitler:st.humanHitler});
 const chairs=()=>PRESETS[st.mode].roles.map((_,i)=>i),sb=()=>chairs().map(i=>st.bots[i]);
@@ -158,7 +159,11 @@ function roleCard(i){
 function cover(){
   const s=st.s;if(!s)return'';
   const gate=(i,sub,more='')=>`<div class="gate"><div class="stack" style="justify-items:start;gap:24px"><h2>Pass the laptop to ${nm(i)}</h2><p>${sub} Everyone else, look away.</p><button class="go" id="show" data-a="show">I'm ${nm(i)}, show me</button>${more}</div>${both}</div>`;
-  if(resume)return `<h2>Continue your saved game?</h2><p>Continuing keeps the same roles as before. A new game shuffles them again.</p><div class="row"><button class="go" id="resume" data-a="resume">Continue saved game</button><button id="newgame" data-a="again">New game, new roles</button></div>`;
+  if(resume){
+    /* An unplayed or hour-old game is probably a leftover, so a new deal is the main button. */
+    const old=!s.log.length||Date.now()-(st.at||0)>36e5,b=[`<button class="${old?'':'go'}" id="resume" data-a="resume">Continue, same roles</button>`,`<button class="${old?'go':''}" id="newgame" data-a="again">New game, new roles</button>`];
+    return `<h2>You have an unfinished game</h2><p>${s.log.length?`It stands at ${s.lib} Liberal and ${s.fas} Fascist.`:'Nobody has voted in it yet.'} Continuing keeps everyone's roles. A new game deals them again.</p><div class="row">${old?b.reverse().join(''):b.join('')}</div>`;
+  }
   if(phonesOn())return'';
   if(peekRole>=0)return show?`${roleCard(peekRole)}<button class="go" id="hide" data-a="hiderole">Hide it</button>`:gate(peekRole,'You will see your role again.','<button id="cancel" data-a="hiderole">Cancel</button>');
   if(st.todo)return'';

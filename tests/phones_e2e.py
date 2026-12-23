@@ -24,7 +24,7 @@ try:
             assert pg.is_disabled('#sit0');pg.screenshot(path='tests/out/p_sit.png')
         pg.click(f'#sit{i}');pg.wait_for_function("document.body.dataset.kind==='wait'",timeout=8000);ph.append(pg)
     H.wait_for_selector('#begin:enabled');H.screenshot(path='tests/out/h_ready.png');print('4 phones joined room',code)
-    S=lambda:json.loads(H.evaluate("localStorage.getItem('sh4-v2')"));seen=set();wins=collections.Counter();msgs=0
+    S=lambda:json.loads(H.evaluate("localStorage.getItem('sh4-v3')"));seen=set();wins=collections.Counter();msgs=0
     def shot(pg,n):
         if n not in seen:seen.add(n);pg.wait_for_timeout(250);pg.screenshot(path='tests/out/'+n+'.png');assert pg.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,n
     def leak(final):
