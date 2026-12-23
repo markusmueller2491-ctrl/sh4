@@ -30,6 +30,7 @@ const A={
   test:()=>{const b=$('test');b.textContent='Playing 2,000 games';b.disabled=true;setTimeout(()=>{const r=simulate(cfgNow(),2000,Math.random);st.test={L:Math.round(100*r.L/r.n),votes:Math.round(r.rounds/r.n)};render()},30)},
   start:()=>{if(st.phones&&!sb().every(Boolean)){st.view='lobby';openRoom();render();scrollTo(0,0)}else deal()},
   begin:()=>{if(people().every(i=>st.tokens[i]))deal()},unlobby:()=>{closeRoom();st.view='setup';render()},
+  up:d=>swapSeats(d.i,d.i-1),down:d=>swapSeats(d.i,d.i+1),
   room:()=>{$('rules').innerHTML=roomHTML();$('rules').showModal()},
   free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;offer(c,'Your chair was freed on the laptop.')}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},

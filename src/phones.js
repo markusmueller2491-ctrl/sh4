@@ -96,10 +96,20 @@ function push(){
 const joinURL=()=>location.href.split('#')[0]+'#'+st.code;
 function qr(){try{const q=qrcode(0,'M');q.addData(joinURL());q.make();return q.createSvgTag({scalable:true,margin:2})}catch{return''}}
 const roomCard=()=>`<div class="room"><div class="qr" role="img" aria-label="QR code to join">${qr()}</div><div class="stack"><p>Scan the code, or open <b class="url">${esc(location.host+location.pathname)}</b> and type</p><div class="code" aria-label="Room code">${st.code}</div></div></div>`;
-const seatList=()=>`<div class="votes">${chairs().map(i=>`<div><span>${esc((st.s?st.s.names[i]:st.names[i])||(st.bots[i]?label(i):'Chair '+(i+1)))}</span>${st.bots[i]?'<span class="note">Computer</span>':st.tokens[i]?`<span class="row"><span class="note">${isOn(i)?'Joined':'Phone offline'}</span><button data-a="free" data-i="${i}" id="free${i}">Free chair</button></span>`:'<span class="note">Waiting for a phone</span>'}</div>`).join('')}</div>`;
+const seatName=i=>st.s?st.s.names[i]:`Chair ${i+1}${st.names[i]?`, ${st.names[i]}`:''}`;
+const arrows=i=>`<span class="mv"><button id="up${i}" data-a="up" data-i="${i}" aria-label="Move ${esc(seatName(i))} up"${i?'':' disabled'}>↑</button><button id="dn${i}" data-a="down" data-i="${i}" aria-label="Move ${esc(seatName(i))} down"${i<chairs().length-1?'':' disabled'}>↓</button></span>`;
+/* Before the deal, two neighbors swap chairs. Everything tied to a chair moves with its player. */
+function swapSeats(i,j){
+  if(st.s||st.view!=='lobby'||!chairs().includes(i)||!chairs().includes(j))return;
+  for(const a of[st.names,st.bots,st.tokens,links,heard])[a[i],a[j]]=[a[j],a[i]];
+  for(const k of[i,j])if(links[k])links[k].seat=k;else delete links[k];
+  render();
+  const up=$('up'+j),dn=$('dn'+j),b=j<i?up:dn;(b.disabled?(b===up?dn:up):b).focus({preventScroll:true});
+}
+const seatList=()=>`<div class="votes seatlist">${chairs().map(i=>`<div>${st.s?'':arrows(i)}<span class="who">${esc(seatName(i))}<span class="note">${st.bots[i]?'Computer':!st.tokens[i]?'Waiting for a phone':isOn(i)?'Joined':'Phone offline'}</span></span>${!st.bots[i]&&st.tokens[i]?`<button data-a="free" data-i="${i}" id="free${i}">Free chair</button>`:''}</div>`).join('')}</div>`;
 function lobby(){
   const ok=people().every(i=>st.tokens[i]);
-  return `<div class="setup"><section class="panel stack"><h2>Join on your phone</h2>${net?`<p role="status"><b>${esc(net)}</b></p>`:''}${roomCard()}<p>Each person picks the chair they are sitting in. Chairs go clockwise.</p></section><section class="panel stack"><h2>${ok?'Everyone is here':'Who is in?'}</h2>${seatList()}<div class="row"><button class="go" id="begin" data-a="begin"${ok?'':' disabled'}>Deal the roles</button><button id="unlobby" data-a="unlobby">Back</button></div></section></div>`;
+  return `<div class="setup"><section class="panel stack"><h2>Join on your phone</h2>${net?`<p role="status"><b>${esc(net)}</b></p>`:''}${roomCard()}<p>Each person picks the chair they are sitting in. Chairs go clockwise.</p></section><section class="panel stack"><h2>${ok?'Everyone is here':'Who is in?'}</h2><p>Use the arrows to match the order to your table, clockwise.</p>${seatList()}<div class="row"><button class="go" id="begin" data-a="begin"${ok?'':' disabled'}>Deal the roles</button><button id="unlobby" data-a="unlobby">Back</button></div></section></div>`;
 }
 function voteStrip(){const e=latest().find(x=>x.k==='vote'&&x.yes);return e?`<div class="cast"><b>${nm(e.p)} and ${nm(e.c)}: ${e.ok?'elected':'voted down'}</b>${st.s.roles.map((_,i)=>e.yes.includes(i)?`<span class="ja">${nm(i)} Ja</span>`:e.no.includes(i)?`<span>${nm(i)} Nein</span>`:'').join('')}</div>`:''}
 function pStage(){
