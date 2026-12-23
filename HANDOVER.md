@@ -55,6 +55,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - Each phone keeps a random token in its browser. The token gets it back into its chair after a reload.
 - The game is saved in the laptop's browser under `sh4-v3`. After a reload the app asks whether to continue or deal new roles. A new deal is the main choice if nobody has voted yet or the game is over an hour old. Changing the key discards every saved game. **Reshuffle roles** deals a new game to the same chairs at any time, after a second tap. On the setup screen it shuffles the roles that the next game will use.
 - Computer players use only what their seat may know. They reason from the tiles they handled and which governments enacted what. They ignore votes and what people say.
+- A Fascist computer plans by stage. **Early** it votes and nominates as a Liberal would, gives a Liberal Chancellor two Liberal tiles when it can, and rarely plays a Fascist tile when the President would know. **In the middle** it takes more chances. **Late** (one Liberal policy or two Fascist policies from the end) it backs its partner openly and blocks Liberal teams. A computer Hitler sabotages less, to stay electable. The numbers are in `sabotage` and `fascistVote`.
 - Opened as a local file, the app turns phones off and works offline with one shared laptop.
 
 ## Decisions to keep
@@ -85,7 +86,7 @@ Set `CHROME=/path/to/chrome` to use an installed Chrome. Screenshots go to `test
 
 Last results:
 
-- **Rules:** 80,000 random games with no broken rules. When only computers play, Liberals win about 68%.
+- **Rules:** 80,000 random games with no broken rules. When only computers play, Liberals win about 53%.
 - **Phones:** 10 full games with no errors. 2,295 messages were checked and no phone received another player's secrets. A reloaded phone and a reloaded laptop both rejoined with the same roles.
 
 ## Not tested, and known limits

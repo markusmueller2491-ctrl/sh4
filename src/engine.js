@@ -81,7 +81,7 @@ function act(s,a,rng){
   return s;
 }
 /* ---------- Bots: each keeps only what its seat could legally know. ---------- */
-const SNEAK=.75; // how often a fascist bot plays the fascist tile when it has a choice
+const SNEAK=.75; // how often Liberals expect a Fascist to play the Fascist tile when there is a choice
 function passOdds(fasPres,q){ // chance that the chancellor receives 0, 1 or 2 liberal tiles
   const d=[(1-q)**3,3*q*(1-q)**2,3*q*q*(1-q),q**3],k=fasPres?SNEAK:0;
   return[d[0]+d[1]*k,d[1]*(1-k)+d[2]*k,d[2]*(1-k)+d[3]];
@@ -96,11 +96,12 @@ function deals(R){ // every distinct way the roles can be dealt
     rest.forEach((r,i)=>perm([...pre,r],rest.filter((_,j)=>j!==i)))};
   perm([],R);return dealCache[key]=out;
 }
-function worlds(s,me){
+/* Without `me` this is the public view: what the table can work out from the policies alone. */
+function worlds(s,me=-1){
   const out=deals(s.cfg.roles),q=s.cfg.libTiles/(s.cfg.libTiles+s.cfg.fasTiles);
-  const mate=partnerOf(s,me),res=[];
+  const mate=me<0?-1:partnerOf(s,me),res=[];
   for(const w of out){
-    if(w[me]!==s.roles[me])continue;
+    if(me>=0&&w[me]!==s.roles[me])continue;
     if(mate>=0&&w[mate]!==s.roles[mate])continue;
     let p=1;
     for(const g of s.gov){
@@ -113,7 +114,7 @@ function worlds(s,me){
     if(p>0)res.push({w,p});
   }
   const t=res.reduce((a,x)=>a+x.p,0);
-  if(!t)return out.filter(w=>w[me]===s.roles[me]).map(w=>({w,p:1})); // cannot happen unless a human bluffs past the model
+  if(!t)return out.filter(w=>me<0||w[me]===s.roles[me]).map(w=>({w,p:1})); // cannot happen unless a human bluffs past the model
   res.forEach(x=>x.p/=t);return res;
 }
 function outlook(s,ws,p,c){ // chance of a liberal tile, and chance the chancellor is Hitler
@@ -121,15 +122,8 @@ function outlook(s,ws,p,c){ // chance of a liberal tile, and chance the chancell
   for(const{w,p:pr}of ws){const o=passOdds(isFas(w[p]),q);l+=pr*(o[2]+o[1]*(1-playF(1,isFas(w[c]))));if(w[c]==='H')h+=pr}
   return{l,h};
 }
-function botVote(s,me,rng){
-  const{pres:p,chan:c}=s;
-  if(isFas(s.roles[me])){
-    if(s.fas>=3&&s.roles[c]==='H')return true;
-    if(c===me||p===me)return true;
-    const mate=partnerOf(s,me);if(mate>=0&&(p===mate||c===mate))return true;
-    return rng()<(s.tracker===2?.15:.4);
-  }
-  const ws=worlds(s,me),o=outlook(s,ws,p,c);
+function liberalVote(s,me,ws){
+  const{pres:p,chan:c}=s,o=outlook(s,ws,p,c);
   if(s.fas>=3&&o.h>(s.tracker===2?.4:.3))return false;
   if(p===me)return true;
   if(s.tracker===2)return o.l>.33;
@@ -137,17 +131,44 @@ function botVote(s,me,rng){
   for(const x of others)for(const y of others)if(x!==y){sum+=outlook(s,ws,x,y).l;n++}
   return o.l>=(n?sum/n:0)-.04;
 }
+/* ---------- The Fascist side: earn trust early, take chances when they pay, stop hiding near the end. ---------- */
+const stage=s=>s.lib>=s.cfg.libNeed-1||s.fas>=s.cfg.fasNeed-2?2:s.fas>=2||s.lib>=s.cfg.libNeed-2?1:0; // 0 early, 1 middle, 2 late
+const chance=(ws,i,f)=>ws.reduce((a,x)=>a+(f(x.w[i])?x.p:0),0);
+/* How the game would look to this seat if it really were a Liberal. */
+function mask(s,me){const ws=worlds(s).filter(x=>x.w[me]==='L'),t=ws.reduce((a,x)=>a+x.p,0);return t?ws.map(x=>({w:x.w,p:x.p/t})):deals(s.cfg.roles).filter(w=>w[me]==='L').map((w,_,a)=>({w,p:1/a.length}))}
+/* Liberals who handed this seat one tile of each and saw it enact the Fascist one: they know. */
+const witnesses=(s,me)=>s.gov.filter(g=>g.c===me&&g.tile==='F'&&cnt(g.got)===1&&!isFas(s.roles[g.p])).map(g=>g.p);
+/* Chance of getting rid of a Liberal tile when there is a choice. */
+function sabotage(s,me,toss){
+  const mate=partnerOf(s,me),team=(toss?s.chan:s.pres)===mate,t=stage(s),n=cnt(s.hand);
+  if(toss&&n===2)return team?1:0; // a Liberal Chancellor enacts a Liberal tile anyway, so two of them buy trust for free
+  if(s.lib>=s.cfg.libNeed-1||s.fas>=s.cfg.fasNeed-1)return 1; // this tile can decide the game
+  const calm=s.roles[me]==='H'&&mate>=0?.35:1,kill=s.cfg.powers[s.fas+1]==='kill';
+  if(toss)return calm*(kill?1:[.8,.9,1][t])*(t<1&&chance(worlds(s),me,isFas)>.6?.5:1);
+  if(team)return calm*[.6,.9,1][t];
+  return calm*(kill?.15:[.15,.5,.5][t]); // the President will know, and may get to execute
+}
+function fascistVote(s,me,rng){
+  const{pres:p,chan:c}=s,mate=partnerOf(s,me),t=stage(s);
+  if(s.fas>=3&&s.roles[c]==='H')return true; // wins the game
+  if(c===me||p===me)return true;
+  const cover=liberalVote(s,me,mask(s,me));
+  if(p===mate||c===mate)return cover||rng()<[0,.3,.7][t];
+  if(s.lib>=s.cfg.libNeed-1)return false; // a Liberal team would probably win now
+  return cover&&rng()>=(s.tracker===2?[0,.5,.8]:[0,.2,.6])[t];
+}
+function botVote(s,me,rng){return isFas(s.roles[me])?fascistVote(s,me,rng):liberalVote(s,me,worlds(s,me))}
 function botAct(s,rng){
   const pick=a=>a[Math.floor(rng()*a.length)],P=s.pres,C=s.chan;
   const best=(a,f)=>{let b=[],m=-1e9;for(const x of a){const v=f(x);if(v>m+1e-9){m=v;b=[x]}else if(v>m-1e-9)b.push(x)}return pick(b)};
   const choose=(me,toss)=>{ // index to discard (toss) or enact
-    const fas=isFas(s.roles[me]),sure=s.lib>=s.cfg.libNeed-1||s.fas>=s.cfg.fasNeed-1;
-    const wantF=fas&&(sure||rng()<SNEAK),t=toss?(wantF?'L':'F'):(wantF?'F':'L'),i=s.hand.indexOf(t);return i<0?0:i};
+    const wantF=isFas(s.roles[me])&&rng()<sabotage(s,me,toss),t=toss?(wantF?'L':'F'):(wantF?'F':'L'),i=s.hand.indexOf(t);return i<0?0:i};
   switch(s.phase){
     case'nominate':{const e=eligible(s);
-      if(isFas(s.roles[P])){const m=partnerOf(s,P);
-        if(e.includes(m)&&((s.fas>=3&&s.roles[m]==='H')||rng()<.5))return{t:'nominate',who:m};
-        return{t:'nominate',who:pick(e)}}
+      if(isFas(s.roles[P])){/* Name whoever a Liberal would. The partner gets a bonus that grows, and Hitler goes first once that wins and can pass. */
+        const m=partnerOf(s,P),t=stage(s),ws=mask(s,P);
+        if(s.fas>=3&&e.includes(m)&&s.roles[m]==='H'&&(t===2||chance(ws,m,r=>r==='H')<.4||rng()<.3))return{t:'nominate',who:m};
+        return{t:'nominate',who:best(e,x=>{const o=outlook(s,ws,P,x);return(s.fas>=3?-o.h*3:0)+o.l+(x===m?[.03,.12,.5][t]:0)+rng()*.02})}}
       const ws=worlds(s,P);return{t:'nominate',who:best(e,x=>{const o=outlook(s,ws,P,x);return s.fas>=3?-o.h*3+o.l:o.l})}}
     case'pres':return{t:'pres',i:choose(P,true)};
     case'chan':if(mayVeto(s)&&s.hand.every(x=>x===(isFas(s.roles[C])?'L':'F')))return{t:'chan',veto:true};
@@ -155,7 +176,9 @@ function botAct(s,rng){
     case'veto':return{t:'veto',agree:s.hand.every(x=>x===(isFas(s.roles[P])?'L':'F'))};
     case'peek':return{t:'peek'};
     case'kill':{const o=living(s).filter(x=>x!==P);
-      if(isFas(s.roles[P]))return{t:'kill',who:pick(o.filter(x=>!isFas(s.roles[x])).length?o.filter(x=>!isFas(s.roles[x])):o)};
+      if(isFas(s.roles[P])){ // silence a witness first, else a Liberal the table already doubts
+        const l=o.filter(x=>!isFas(s.roles[x])),ws=mask(s,P),w=witnesses(s,P);
+        return{t:'kill',who:best(l.length?l:o,x=>(w.includes(x)?1:0)+chance(ws,x,isFas))}}
       const ws=worlds(s,P);return{t:'kill',who:best(o,x=>ws.reduce((a,v)=>a+(v.w[x]==='H'?v.p:0),0))}}
   }
 }
