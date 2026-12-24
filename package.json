@@ -5,7 +5,7 @@
   "license": "CC-BY-NC-SA-4.0",
   "scripts": {
     "build": "python3 build.py",
-    "test": "node tests/engine.test.js",
+    "test": "node tests/engine.test.js && node tests/berlin.test.js",
     "test:phones": "python3 tests/phones_e2e.py 4"
   },
   "devDependencies": { "peer": "^1.0.2" }

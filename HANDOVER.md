@@ -43,6 +43,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 | `src/page.html` | Page shell and all styles |
 | `vendor/` | PeerJS 1.5.4, qrcode-generator 1.4.4 and the Jost font |
 | `tests/engine.test.js` | Random games, rule checks, role fairness and win rates |
+| `tests/berlin.test.js` | The same for Berlin 1919, with every table size |
 | `tests/phones_e2e.py` | One laptop and four phones play full games |
 
 `ui.js`, `phones.js` and `main.js` share one block scope: `ui.js` opens it and `main.js` closes it. They are not modules and do not run alone.
@@ -57,6 +58,26 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 - Computer players use only what their seat may know. They reason from the tiles they handled and which governments enacted what. They ignore votes and what people say.
 - A Fascist computer plans by stage. **Early** it votes and nominates as a Liberal would, gives a Liberal Chancellor two Liberal tiles when it can, and rarely plays a Fascist tile when the President would know. **In the middle** it takes more chances. **Late** (one Liberal policy or two Fascist policies from the end) it backs its partner openly and blocks Liberal teams. A computer Hitler sabotages less, to stay electable. The numbers are in `sabotage` and `fascistVote`.
 - Opened as a local file, the app turns phones off and works offline with one shared laptop.
+
+## Berlin 1919
+
+A second game in the same app, chosen on the setup screen. The Coalition (Social Democrats and Liberals) plays against the Spartacists (Luxemburg, Liebknecht, and Jogiches with 7 or 8 chairs). It has 5 to 8 chairs and no table mode.
+
+- **Same engine.** `berlin(chairs, extras)` returns a rule set like the ones in `PRESETS`. Inside, `L` is the Coalition and its Republic policies, `F` the Council policies, `H` Liebknecht. Words come from `WORDS`, colors from `[data-theme=berlin]`. The original game does not change.
+- **Election:** the eighth policy enacted by a government brings the election, and the Coalition wins. Failed votes must not move the calendar. If they did, the Coalition could win by always voting Nein.
+- **Freikorps:** the fourth and fifth Council policies let the President call them, if the Chancellor agrees. The first call removes a player. The second makes everyone lose.
+- **Headlines:** one unsigned headline per player, two for Luxemburg. They appear before the next President. `plant` and `edition` handle them. The author is kept only in `queue` and `print`, never in the log or on another phone. Computers write headlines too, and believe them a little (`RUMOR`).
+- **General strike:** after three failed governments. If more than half strike, there is no tile and the election moves back by one government. It works once per game, or a Coalition that always votes Nein and strikes could go on forever.
+- **Rival allies:** a secret goal for everyone in the Coalition (`GOALS`). It never changes who wins. Computers get goals but do not play for them.
+- The strike and the rival allies start switched on from 6 chairs, at the owner's request. Headlines and strikes need phones.
+- **Tone:** the Spartacists are a side with their own cause, not stand-ins for the Nazis. The end screen says what really happened.
+
+| Chairs | Coalition | Spartacists | Council tiles | Start |
+|---|---|---|---|---|
+| 5 | 3 | 2 | 14 | Empty board |
+| 6 | 4 | 2 | 13 | One Council policy |
+| 7 | 4 | 3 | 11 | Empty board |
+| 8 | 5 | 3 | 14 | Empty board |
 
 ## Decisions to keep
 
@@ -77,7 +98,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 
 ```sh
 npm install
-npm test                                   # about 15 seconds
+npm test                                   # about 30 seconds
 pip install playwright && playwright install chromium
 npm run test:phones                        # about 1 to 2 minutes
 ```
@@ -87,6 +108,7 @@ Set `CHROME=/path/to/chrome` to use an installed Chrome. Screenshots go to `test
 Last results:
 
 - **Rules:** 80,000 random games with no broken rules. When only computers play, Liberals win about 53%.
+- **Berlin 1919:** 24,000 random games with no broken rules. When only computers play, the Coalition wins about 48 to 54% at every table size. If it always votes Nein, it wins 4 to 12%. Three phones and three computers played full games in browser tabs, with headlines, a strike and the Freikorps. `phones_e2e.py` does not cover this game yet.
 - **Phones:** 10 full games with no errors. 2,295 messages were checked and no phone received another player's secrets. A reloaded phone and a reloaded laptop both rejoined with the same roles.
 
 ## Not tested, and known limits

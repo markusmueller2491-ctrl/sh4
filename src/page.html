@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Secret Hitler for four</title>
-<meta name="claude:search" content="An unofficial companion app for playing the social deduction board game Secret Hitler with four people on one shared laptop, with the computer as fifth player. Players can join on their phones with a room code, like a party game. It deals secret roles, passes hidden policy tiles between President and Chancellor, counts votes and keeps the board. Any seat can be a bot, a table mode works alongside the physical board, a no-computer mode has four seats, and a rules test plays thousands of bot games. Yellow, red, blue and black geometric poster look.">
+<meta name="claude:search" content="An unofficial companion app for playing the social deduction board game Secret Hitler with four people on one shared laptop, with the computer as fifth player. Players can join on their phones with a room code, like a party game. It deals secret roles, passes hidden policy tiles between President and Chancellor, counts votes and keeps the board. Any seat can be a bot, a table mode works alongside the physical board, a no-computer mode has four seats, and a rules test plays thousands of bot games. A second game, Berlin 1919, for 5 to 8 chairs, sets Social Democrats and Liberals against Rosa Luxemburg and Karl Liebknecht, with an election calendar, the Freikorps, anonymous headlines, a general strike and secret goals. Yellow, red, blue and black geometric poster look.">
 <!-- FONT -->
 <style>
 /* Type: 14 / 17 / 20 / 30 / display. Space: 4 8 12 16 24 32. Signature: circle against triangle at poster scale. */
@@ -89,8 +89,17 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .codein{font-size:40px!important;font-weight:800;letter-spacing:.14em;text-transform:uppercase;min-height:72px!important}.news-line{background:var(--acc);color:var(--onacc);padding:8px 16px;font-weight:700}
 .ph .hand{gap:8px}.ph .hand button{padding:6px 4px;border:3px solid var(--line);background:#fffdf6;color:#191714;font-weight:700;transition:transform .16s ease-out}.ph .hand [aria-pressed=true]{background:#f7c325;transform:translateY(-10px)}.choices .sure{background:var(--fas);border-color:var(--fas);color:#fffdf6}
 [data-won=L] .ph>section{background:var(--lib);color:#fffdf6}[data-won=F] .ph>section{background:var(--fas);color:#fffdf6}
+/* Berlin 1919 */
+[data-theme=berlin]{--bg:light-dark(#dcd2bb,#191714);--soft:light-dark(#e9e2d1,#3a352d);--acc:light-dark(#191714,#dcd2bb);--focus:light-dark(#17595a,#f8f1df);--lib:#17595a;--fas:#b3261e}
+[data-theme=berlin] #poster .pc,#poster .pb{display:none}[data-theme=berlin] #poster .pb{display:block}
+[data-theme=berlin] #cover button.go{background:#dcd2bb;border-color:#dcd2bb;color:#191714}[data-theme=berlin] #cover .hand [aria-pressed=true],[data-theme=berlin] .ph .hand [aria-pressed=true]{background:#dcd2bb}
+.won.N{background:#191714}[data-won=N] .ph>section{background:#191714;color:#f8f1df}.won.N>.shape{fill:#fff2}.won .past{font-size:17px;max-width:34em}.goals b{font-weight:700}.won .steps li,[data-kind=over] .steps li{border-color:#fff4}
+.seg.wide button,.votes .seg.wide button{width:96px}
+.cal h3{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.days span{border:2px solid var(--acc);text-align:center;font-weight:700;padding:4px 0}.days .on{background:var(--soft);text-decoration:line-through}.days .now{background:var(--acc);color:var(--onacc);text-decoration:none}
+.paper{background:#fffdf6;color:#191714;border:2px solid #191714;padding:12px 16px 14px;display:grid;gap:8px}.paper .mast{font-weight:800;border-bottom:4px double #191714;padding-bottom:4px}.paper p{font-size:clamp(22px,2vw,28px);font-weight:800;line-height:1.1;text-wrap:balance}.paper span{font-size:14px}
+.who-pick{display:flex;flex-wrap:wrap;gap:8px}.who-pick [aria-pressed=true],.ph .choices [aria-pressed=true]{background:var(--acc);color:var(--onacc)}
 </style>
-<header><svg id="poster" viewBox="0 0 300 200" aria-hidden="true"><circle cx="110" cy="110" r="100" fill="#1f5fa8"/><path d="M200 20 300 200H100z" fill="#c9301c"/></svg><h1 style="position:relative">Secret Hitler for four</h1><div class="row" id="tools"></div></header>
+<header><svg id="poster" viewBox="0 0 300 200" aria-hidden="true"><g class="pc"><circle cx="110" cy="110" r="100" fill="#1f5fa8"/><path d="M200 20 300 200H100z" fill="#c9301c"/></g><g class="pb"><path d="M20 10h170v170H20z" fill="#17595a"/><path transform="translate(120 30) scale(1.7)" d="M50 4 61.8 36.2 96 37.6 69.1 58.8 78.4 91.8 50 72.8 21.6 91.8 30.9 58.8 4 37.6 38.2 36.2z" fill="#b3261e"/></g></svg><h1 style="position:relative">Secret Hitler for four</h1><div class="row" id="tools"></div></header>
 <main id="app"></main>
 <div id="cover" hidden></div>
 <dialog id="rules" aria-label="Rules"></dialog>
