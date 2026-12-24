@@ -34,11 +34,13 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 
 | Path | What it is |
 |---|---|
-| `index.html` | The built app, one self-contained file. Never edit it by hand |
-| `build.py` | Joins `src/` and `vendor/` into `index.html` |
+| `index.html` | Secret Hitler for four, built as one self-contained file. Never edit it by hand |
+| `berlin/index.html` | Berlin 1919, built the same way. Never edit it by hand |
+| `build.py` | Joins `src/` and `vendor/` into the two pages |
 | `src/engine.js` | Rules and computer players. Pure state, no page code |
 | `src/ui.js` | Setup, table mode, on-screen board and pass-the-laptop screens |
 | `src/phones.js` | Room, connections, what each phone may see, phone screens |
+| `src/music.js` | The street organ and its songs. Only in the Berlin 1919 page |
 | `src/main.js` | Drawing, button handlers, saving and start-up |
 | `src/page.html` | Page shell and all styles |
 | `vendor/` | PeerJS 1.5.4, qrcode-generator 1.4.4 and the Jost font |
@@ -61,8 +63,11 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 
 ## Berlin 1919
 
-A second game in the same app, chosen on the setup screen. The Coalition (Social Democrats and Liberals) plays against the Spartacists (Luxemburg, Liebknecht, and Jogiches with 7 or 8 chairs). It has 5 to 8 chairs and no table mode.
+A second game built from the same code, with its own address: https://markusmueller2491-ctrl.github.io/sh4/berlin/. The Coalition (Social Democrats and Liberals) plays against the Spartacists (Luxemburg, Liebknecht, and Jogiches with 7 or 8 chairs). It has 5 to 8 chairs and no table mode.
 
+- **Two pages, one source.** `build.py` sets `GAME` to `classic` or `berlin`. It decides the title, the rules on offer, the music and the save key. The owner wants the Secret Hitler address to stay as it is, with only that game.
+- **Separate saves.** Both pages share one web origin, so Berlin 1919 saves under `berlin-v1`. Each page ignores a saved game that belongs to the other.
+- **Music:** `src/music.js` plays four workers' songs as a Berlin street organ, on the laptop only: Die Internationale, Brüder zur Sonne zur Freiheit, Warszawianka and Bandiera rossa. It plays written notes, so there are no recordings to license. The melodies come from the scores on Wikipedia, and only the tunes are used, no words. It starts with the room or the deal, because browsers block sound before a click. The button in the header turns it off, and the laptop remembers that (`berlin-music`). Do not add the Einheitsfrontlied: it is from 1934 and probably still protected.
 - **Same engine.** `berlin(chairs, extras)` returns a rule set like the ones in `PRESETS`. Inside, `L` is the Coalition and its Republic policies, `F` the Council policies, `H` Liebknecht. Words come from `WORDS`, colors from `[data-theme=berlin]`. The original game does not change.
 - **Election:** the eighth policy enacted by a government brings the election, and the Coalition wins. Failed votes must not move the calendar. If they did, the Coalition could win by always voting Nein.
 - **Freikorps:** the fourth and fifth Council policies let the President call them, if the Chancellor agrees. The first call removes a player. The second makes everyone lose.
@@ -109,6 +114,7 @@ Last results:
 
 - **Rules:** 80,000 random games with no broken rules. When only computers play, Liberals win about 53%.
 - **Berlin 1919:** 24,000 random games with no broken rules. When only computers play, the Coalition wins about 48 to 54% at every table size. If it always votes Nein, it wins 4 to 12%. Three phones and three computers played full games in browser tabs, with headlines, a strike and the Freikorps. `phones_e2e.py` does not cover this game yet.
+- **Music:** each song was rendered and measured. The notes were on pitch, the loudest peak was about a quarter of full volume, and the melody and chords have the same length. Nobody has judged it by ear yet.
 - **Phones:** 10 full games with no errors. 2,295 messages were checked and no phone received another player's secrets. A reloaded phone and a reloaded laptop both rejoined with the same roles.
 
 ## Not tested, and known limits

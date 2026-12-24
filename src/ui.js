@@ -1,13 +1,13 @@
 /* /ENGINE */
 {
-const $=id=>document.getElementById(id),KEY='sh4-v3';
+const $=id=>document.getElementById(id),KEY=GAME==='berlin'?'berlin-v1':'sh4-v3'; // each page keeps its own saved game
 try{localStorage.removeItem('sh4-v2')}catch{} // games saved before the reset of 2026-12-23
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rng=()=>{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]/4294967296};
 /* Words and shapes follow the game: the laptop knows its mode, a phone is told. */
-const W=()=>WORDS[me?(me.v&&me.v.th)||'classic':st.mode==='berlin'?'berlin':'classic'],B=()=>W()===WORDS.berlin;
+const W=()=>WORDS[me?(me.v&&me.v.th)||GAME:st.mode==='berlin'?'berlin':'classic'],B=()=>W()===WORDS.berlin;
 const pol=t=>W().pol[t],roleName=(s,i)=>W().role[s.party&&s.party[i]||s.roles[i]];
-const fresh=()=>({view:'setup',mode:'five',fasTiles:PRESETS.five.fasTiles,humanHitler:true,table:true,phones:/^http/.test(location.protocol),seats:5,opt:{},code:'',tokens:Array(8).fill(null),ready:[],cast:[],step:0,todo:null,flip:null,names:Array(8).fill(''),bots:[false,false,false,false,true,false,false,false],s:null,roleAt:-1,pace:1200,paused:false,test:null});
+const fresh=()=>({view:'setup',mode:GAME==='berlin'?'berlin':'five',fasTiles:GAME==='berlin'?BERLIN[5].fasTiles:PRESETS.five.fasTiles,humanHitler:true,table:true,phones:/^http/.test(location.protocol),seats:5,opt:{},code:'',tokens:Array(8).fill(null),ready:[],cast:[],step:0,todo:null,flip:null,names:Array(8).fill(''),bots:[false,false,false,false,true,false,false,false],s:null,roleAt:-1,pace:1200,paused:false,test:null});
 let st=fresh(),show=false,sel=-1,peekRole=-1,resume=false,ballots=[],timer=0;
 const save=()=>{if(!resume)st.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const nm=i=>esc(st.s.names[i]);
@@ -90,11 +90,11 @@ function setup(){
   <div role="status">${mixes&&st.next&&st.next.key===mixKey()?`<p><b>Roles shuffled${mixes>1?` ${mixes} times`:''}.</b> They are dealt when the game starts.${st.mode!=='lone'&&(people>1||people===1&&!st.humanHitler)?` ${people>1?'The people never all get the same roles as last game.':'You never get the same role as last game.'}`:''}</p>`:''}</div>
   <label class="check" for="ph"><input type="checkbox" id="ph"${st.phones?' checked':''}${online?'':' disabled'}><span><b>Everyone plays on their own phone</b><br>${online?'Roles, votes and tiles go to the phones. The laptop stays put.':'Needs the web version of this page. This is a file on your laptop.'}</span></label>
   ${st.mode==='berlin'?'':`<label class="check" for="tm"><input type="checkbox" id="tm"${st.table?' checked':''}><span><b>Table mode: we have the physical game</b><br>The app tells you what to place and move on your own board.</span></label>`}</section>
-  <section class="panel stack"><h2>Which game?</h2><div class="modes">
+  <section class="panel stack"><h2>Which rules?</h2>${st.mode==='berlin'?'':`<div class="modes">
   <button id="m-five" data-a="mode" data-m="five" aria-pressed="${st.mode==='five'}"><b>Four people and the computer</b>The official 5-player game: 3 Liberals against 1 Fascist and Hitler, who know each other.</button>
   <button id="m-lone" data-a="mode" data-m="lone" aria-pressed="${st.mode==='lone'}"><b>Lone Hitler, no computer</b>House rules for four seats: 3 Liberals against Hitler alone. Easier for the Liberals.</button>
-  <button id="m-berlin" data-a="mode" data-m="berlin" aria-pressed="${st.mode==='berlin'}"><b>Berlin 1919</b>For 5 to 8 chairs. Social Democrats and Liberals defend the young Republic against Luxemburg and Liebknecht.</button></div>
-  ${st.mode==='berlin'?berlinSetup():''}
+  </div>`}
+  ${st.mode==='berlin'?`<p>Social Democrats and Liberals defend the young Republic against Luxemburg and Liebknecht.</p>${berlinSetup()}`:''}
   <p>${c.theme?`The Coalition needs ${c.libNeed} Republic policies, the Spartacists need ${c.fasNeed} Council policies${c.start?' and start with one':''}. There are ${c.libTiles} Republic tiles.`:`Liberals need ${c.libNeed} policies, Fascists need ${c.fasNeed}. There are ${c.libTiles} Liberal tiles.`}</p>
   <div class="pick"><label for="tiles">${pol('F')} tiles in the deck</label><select id="tiles">${(c.theme?[-2,-1,0,1,2].map(d=>preset().fasTiles+d):[9,10,11,12,13]).map(n=>`<option value="${n}"${n===st.fasTiles?' selected':''}>${n}${n===preset().fasTiles?' (standard)':''}</option>`).join('')}</select></div>
   <label class="check" for="hh"><input type="checkbox" id="hh"${st.humanHitler?' checked':''}><span><b>${c.theme?'Liebknecht':'Hitler'} is always a person</b><br>${people===chairs().length?'Only matters with a computer at the table.':people===0?`No people at the table, so any computer can be ${W().boss}.`:people===1?`You will be ${W().boss} every game. The computers don't know that.`:c.theme?'A computer can still be another Spartacist, but never Liebknecht.':'The computer can still be the Fascist, but never Hitler.'}</span></label>
@@ -162,7 +162,7 @@ function board(){
   const track=(t,n,need)=>`<section class="track ${t}"><h3><span>${pol(t)} policies</span><span>${n} of ${need}</span></h3><div class="slots">${Array.from({length:need},(_,i)=>`<div class="slot${i<n?' on':''}${i===n-1&&landed===t?' new':''}">${i<n?tile(t):i===need-1?'Win':t==='F'?({peek:'Peek at 3 tiles',kill:'Execute',korps:'Freikorps'})[c.powers[i+1]]||'':''}</div>`).join('')}</div></section>`;
   return `<div class="stack">${seats()}
   ${track('L',s.lib,c.libNeed)}${track('F',s.fas,c.fasNeed)}${c.election?calendar():''}
-  <div class="meter"><span>Failed governments<span class="dots" role="img" aria-label="${s.tracker} of 3">${[0,1,2].map(i=>`<i class="${i<s.tracker?'on':''}"></i>`).join('')}</span></span><span>Deck: ${s.deck.length}</span><span>Discards: ${s.disc.length}</span>${s.korps&&s.phase!=='over'?'<b>One more call to the Freikorps and everyone loses</b>':''}</div>${allBots()||s.phase==='over'||B()?'':'<div><button id="totable" data-a="tablemode">Switch to table mode</button></div>'}</div>`;
+  <div class="meter"><span>Failed governments<span class="dots" role="img" aria-label="${s.tracker} of 3">${[0,1,2].map(i=>`<i class="${i<s.tracker?'on':''}"></i>`).join('')}</span></span><span>Deck: ${s.deck.length}</span><span>Discards: ${s.disc.length}</span>${music?`<span id="song">${music.title()}</span>`:''}${s.korps&&s.phase!=='over'?'<b>One more call to the Freikorps and everyone loses</b>':''}</div>${allBots()||s.phase==='over'||B()?'':'<div><button id="totable" data-a="tablemode">Switch to table mode</button></div>'}</div>`;
 }
 function actor(){const s=st.s;return['chan','agree'].includes(s.phase)?s.chan:['vote','strike'].includes(s.phase)?-1:s.pres}
 const KORPS=()=>st.s.korps?'They have been called before. A second time ends the Republic, and everyone loses.':'They seize one player, who is out of the game. If it is Liebknecht, the Coalition wins. A second call would end the Republic, and everyone would lose.';

@@ -137,6 +137,7 @@ function roomHTML(){return `<div class="stack"><h2>Room ${st.code}</h2>${roomCar
 let me=null;
 const MEKEY='sh4-phone';
 function startPhone(code){
+  if(music)music.stop();
   let old={};try{old=JSON.parse(localStorage.getItem(MEKEY))||{}}catch{}
   me={code:code||'',token:old.token||Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join(''),name:old.name||'',v:null,shown:false,sel:-1,roleOpen:false,note:'',seat:-1,peer:null,c:null,at:0,seen:false};
   saveMe();if(me.code)dial();renderPhone();
