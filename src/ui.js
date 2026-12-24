@@ -1,5 +1,5 @@
 /* /ENGINE */
-{
+(()=>{ // a function, not a bare block: Safari mishandles functions declared in a block
 const $=id=>document.getElementById(id),KEY=GAME==='berlin'?'berlin-v1':'sh4-v3'; // each page keeps its own saved game
 try{localStorage.removeItem('sh4-v2')}catch{} // games saved before the reset of 2026-12-23
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -58,7 +58,7 @@ function move(fn){st.step++;st.cast=st.s.roles.map(()=>null);const s=st.s,b={n:s
 function table(){
   const s=st.s,c=s.cfg;
   const count=(t,n,need)=>`<span class="count" style="fill:var(--${t==='L'?'lib':'fas'})">${mark(t)}${n} of ${need} ${pol(t)}</span>`;
-  const body=s.phase==='over'?`<section class="won ${s.winner} stack">${stage()}</section>${seats()}`:`<section class="panel stack" aria-live="polite">${st.todo?(phonesOn()?voteStrip():'')+todo():phonesOn()?pStage():s.phase==='vote'?flipStage():stage()}</section>`;
+  const body=s.phase==='over'?`<section class="won ${s.winner} stack">${stageHTML()}</section>${seats()}`:`<section class="panel stack" aria-live="polite">${st.todo?(phonesOn()?voteStrip():'')+todo():phonesOn()?pStage():s.phase==='vote'?flipStage():stageHTML()}</section>`;
   return `<div class="table stack">${body}<div class="check-board"><b>Your board should show</b>${count('L',s.lib,c.libNeed)}${count('F',s.fas,c.fasNeed)}<span>Tracker at ${s.tracker}</span></div>${roomLine()}
   <details><summary>History</summary><div class="panel">${history()}</div></details>${s.phase==='over'?'':'<div><button id="full" data-a="tablemode">Play fully on screen instead</button></div>'}</div>`;
 }
@@ -171,7 +171,7 @@ const HISTORY='What really happened: Luxemburg argued against the uprising. Frei
 /* Rival allies: who met their secret goal. It counts only when the Coalition wins. */
 const goalRows=s=>s.winner==='L'&&s.goal?s.goal.map((g,i)=>g?[s.names[i],GOALS[g].text,GOALS[g].ok(s,i)]:0).filter(Boolean):[];
 const goalList=l=>l.length?`<ul class="steps goals">${l.map(([n,t,ok])=>`<li><b>${ok?'Goal met':'Goal missed'}: ${esc(n)}</b><br>${esc(t)}</li>`).join('')}</ul>`:'';
-function stage(){
+function stageHTML(){
   const s=st.s,P=nm(s.pres),C=s.chan>=0?nm(s.chan):'';
   if(s.phase==='over')return `${mark(s.winner)}<h2>${W().wins[s.winner]}</h2><p>${esc(s.reason)}.</p>${B()?`${goalList(goalRows(s))}<p class="past">${HISTORY}</p>`:''}<div class="row"><button class="go" id="again" data-a="again">Play again, same table</button><button id="toset" data-a="setup">Change players or rules</button></div>`;
   if(s.phase==='vote'&&!allBots())return `<h2>${P} proposes ${C}</h2><p>Talk it over. On three, all show thumbs up or down.${s.fas>=3?` If ${C} is ${W().boss}, a yes loses the game for the ${W().side.L}.`:''}</p>
@@ -189,7 +189,7 @@ function stage(){
   return `<h2>${o[0]}</h2>`;
 }
 function game(){
-  const s=st.s;return `<div class="game">${board()}<div class="side stack">${paper()}<section class="stack ${s.phase==='over'?'won '+s.winner:'panel'}" aria-live="polite">${s.log.some(e=>e.k!=='paper')&&(allBots()||!['vote','strike','over'].includes(s.phase))?news():''}${phonesOn()&&s.phase!=='over'?pStage():stage()}
+  const s=st.s;return `<div class="game">${board()}<div class="side stack">${paper()}<section class="stack ${s.phase==='over'?'won '+s.winner:'panel'}" aria-live="polite">${s.log.some(e=>e.k!=='paper')&&(allBots()||!['vote','strike','over'].includes(s.phase))?news():''}${phonesOn()&&s.phase!=='over'?pStage():stageHTML()}
   ${allBots()&&s.phase!=='over'?`<div class="row"><button id="pause" data-a="pause">${st.paused?'Play':'Pause'}</button><button id="step" data-a="step"${st.paused?'':' disabled'}>One step</button><button id="fast" data-a="fast">${st.pace>500?'Faster':'Slower'}</button></div>`:''}</section>
   <section class="panel stack"><h3>History</h3>${history()}</section></div></div>`;
 }

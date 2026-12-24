@@ -1,14 +1,16 @@
 /* ---- render loop ---- */
 /* Music starts with the room or the deal, on the laptop only. The button is remembered. */
-const wantsMusic=()=>{try{return localStorage.getItem('berlin-music')!=='off'}catch{return true}};
+let quiet=false;
+const wantsMusic=()=>{if(quiet)return false;try{return localStorage.getItem('berlin-music')!=='off'}catch{return true}};
 /* Colors, shapes and title of the current game. */
 function dress(){document.body.dataset.theme=B()?'berlin':'classic';document.title=W().title;if(!me)document.querySelector('header h1').textContent=W().title}
+const musicDue=()=>music&&!me&&!music.on&&st.view!=='setup'&&wantsMusic();
 function render(){
   if(me)return renderPhone();
-  dress();if(music&&!music.on&&st.view!=='setup'&&wantsMusic()&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))music.play();
+  dress();if(musicDue()&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))music.play();
   const f=document.activeElement&&document.activeElement.id;
   document.body.dataset.view=st.view;$('app').innerHTML=st.view==='setup'?setup():st.view==='lobby'?lobby():tableOn()?table():game();
-  $('tools').innerHTML=`${st.view==='setup'&&online?'<button id="joinb" data-a="joinmode">Join with a code</button>':''}${music?`<button id="musicb" data-a="music">${music.on?'Stop music':'Play music'}</button>`:''}<button id="rulesb" data-a="rules">Rules</button>${st.view==='game'?`${phonesOn()?'<button id="roomb" data-a="room">Room</button>':''}${st.s.phase!=='over'&&!allBots()&&!phonesOn()?`<select id="forgot" aria-label="Forgot your role? Choose your name" style="width:auto"><option value="">Forgot role?</option>${st.s.roles.map((_,i)=>i).filter(i=>!st.s.bots[i]).map(i=>`<option value="${i}">${nm(i)}</option>`).join('')}</select>`:''}${st.s.phase!=='over'?`<button id="reshuffle" data-a="reshuffle">${sel===-8?'Yes, deal new roles':'Reshuffle roles'}</button>`:''}<button id="quit" data-a="quit">${sel===-9?'Yes, end this game':'End game'}</button>`:''}`;
+  $('tools').innerHTML=`${st.view==='setup'&&online?'<button id="joinb" data-a="joinmode">Join with a code</button>':''}${music?`<button id="musicb" data-a="music">${music.on?'Stop music':'Play music'}</button>${music.on?'<button id="nextb" data-a="song">Next song</button>':''}`:''}<button id="rulesb" data-a="rules">Rules</button>${st.view==='game'?`${phonesOn()?'<button id="roomb" data-a="room">Room</button>':''}${st.s.phase!=='over'&&!allBots()&&!phonesOn()?`<select id="forgot" aria-label="Forgot your role? Choose your name" style="width:auto"><option value="">Forgot role?</option>${st.s.roles.map((_,i)=>i).filter(i=>!st.s.bots[i]).map(i=>`<option value="${i}">${nm(i)}</option>`).join('')}</select>`:''}${st.s.phase!=='over'?`<button id="reshuffle" data-a="reshuffle">${sel===-8?'Yes, deal new roles':'Reshuffle roles'}</button>`:''}<button id="quit" data-a="quit">${sel===-9?'Yes, end this game':'End game'}</button>`:''}`;
   const c=st.view==='game'?cover():'';$('cover').hidden=!c;$('cover').innerHTML=c?`<div>${c}</div>`:'';
   $('app').inert=!!c;document.querySelector('header').inert=!!c;
   const e=(f&&$(f))||(c&&$('cover').querySelector('.go'));if(e)e.focus({preventScroll:true});
@@ -47,7 +49,8 @@ const A={
   start:()=>{if(st.phones&&!sb().every(Boolean)){st.view='lobby';openRoom();render();scrollTo(0,0)}else deal()},
   begin:()=>{if(people().every(i=>st.tokens[i]))deal()},unlobby:()=>{closeRoom();st.view='setup';render()},
   up:d=>swapSeats(d.i,d.i-1),down:d=>swapSeats(d.i,d.i+1),
-  music:()=>{const on=music.on;try{localStorage.setItem('berlin-music',on?'off':'on')}catch{}if(on)music.stop();else music.play();render()},
+  music:()=>{const on=quiet=music.on;try{localStorage.setItem('berlin-music',on?'off':'on')}catch{}if(on)music.stop();else music.play();render()},
+  song:()=>music.skip(),
   room:()=>{$('rules').innerHTML=roomHTML();$('rules').showModal()},
   free:d=>{const c=links[d.i];st.tokens[d.i]=null;if(!st.s)st.names[d.i]='';delete links[d.i];if(c){c.seat=-1;offer(c,'Your chair was freed on the laptop.')}render();if($('rules').open)$('rules').innerHTML=roomHTML()},
   nophones:()=>{st.phones=false;st.roleAt=allReady()?-1:nextHuman(-1);closeRoom();$('rules').close();after()},
@@ -76,6 +79,8 @@ const A={
   rules:()=>{$('rules').innerHTML=rulesHTML();$('rules').showModal()},closerules:()=>$('rules').close()
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const d={...b.dataset};if('i' in d)d.i=+d.i;(me?PA:A)[d.a]?.(d)});
+/* After a reload the music waits for any click. Fields are left alone, because drawing again would close an open list. */
+if(music)document.addEventListener('click',e=>{if(me)return;music.wake();if(musicDue()&&!e.target.closest('input,select,dialog'))render()});
 document.addEventListener('input',e=>{if(me)return;const m=/^n(\d)$/.exec(e.target.id);if(m){st.names[m[1]]=e.target.value;save()}});
 document.addEventListener('change',e=>{if(me)return;const{id,value}=e.target;
   if(id==='ph'){st.phones=e.target.checked;render()}else if(id==='tm'){st.table=e.target.checked;render()}else if(id==='tiles'){st.fasTiles=+value;st.test=null;render()}else if(id==='seats'){st.seats=+value;st.fasTiles=preset().fasTiles;st.test=null;render()}else if(/^o-/.test(id)){st.opt={...st.opt,[id.slice(2)]:e.target.checked};st.test=null;render()}else if(id==='hh'){st.humanHitler=e.target.checked;render()}
@@ -89,4 +94,4 @@ else{let had;try{had=localStorage.getItem(KEY)}catch{}
   if(online&&!had&&matchMedia('(max-width:700px) and (pointer:coarse)').matches)startPhone('');
   else{load();if(st.phones&&st.view!=='setup'){openRoom();render()}}}
 addEventListener('hashchange',()=>{const c=location.hash.slice(1).toUpperCase();if(/^[A-Z]{5}$/.test(c))location.reload()});
-}
+})();

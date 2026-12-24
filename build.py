@@ -18,7 +18,7 @@ PAGES = {
 for game, (path, title, other, meta) in PAGES.items():
     page = (rd("src/page.html").replace("<!-- META -->", meta).replace("<!-- TITLE -->", title).replace("<!-- OTHER -->", other)
             .replace("<!-- FONT -->", font).replace("/* PEERJS */", rd("vendor/peerjs.min.js")).replace("/* QRCODE */", rd("vendor/qrcode.js")))
-    # One script on purpose: ui.js opens a block that main.js closes, so the parts share one scope.
+    # One script on purpose: ui.js opens a function that main.js closes, so the parts share one scope.
     parts = [rd(f"src/{f}.js") for f in ("engine", "ui", "phones", "main")]
     parts.insert(3, rd("src/music.js") if game == "berlin" else "const music=null; // only Berlin 1919 has music\n")
     (R / path).parent.mkdir(exist_ok=True)

@@ -48,7 +48,7 @@ Only the owner can do the phone checks. Ask them for the results rather than ass
 | `tests/berlin.test.js` | The same for Berlin 1919, with every table size |
 | `tests/phones_e2e.py` | One laptop and four phones play full games |
 
-`ui.js`, `phones.js` and `main.js` share one block scope: `ui.js` opens it and `main.js` closes it. They are not modules and do not run alone.
+`ui.js`, `phones.js` and `main.js` share one function: `ui.js` opens it and `main.js` closes it. It must not be a bare `{ }` block. Until 2026-12-24 it was, and neither game started in Safari. They are not modules and do not run alone.
 
 ## How it works
 
@@ -67,7 +67,7 @@ A second game built from the same code, with its own address: https://markusmuel
 
 - **Two pages, one source.** `build.py` sets `GAME` to `classic` or `berlin`. It decides the title, the rules on offer, the music and the save key. The owner wants the Secret Hitler address to stay as it is, with only that game.
 - **Separate saves.** Both pages share one web origin, so Berlin 1919 saves under `berlin-v1`. Each page ignores a saved game that belongs to the other.
-- **Music:** `src/music.js` plays five workers' songs as a Berlin street organ, on the laptop only: Die Internationale, Brüder zur Sonne zur Freiheit, Warszawianka, Bandiera rossa and Auf, auf zum Kampf. It plays written notes, so there are no recordings to license. The first four melodies come from the scores on Wikipedia, the last from a sheet the owner supplied (a folk tune). Only the tunes are used, no words. It starts with the room or the deal, because browsers block sound before a click. The button in the header turns it off, and the laptop remembers that (`berlin-music`). Do not add the Einheitsfrontlied: it is from 1934 and probably still protected.
+- **Music:** `src/music.js` plays five workers' songs as a Berlin street organ, on the laptop only: Die Internationale, Brüder zur Sonne zur Freiheit, Warszawianka, Bandiera rossa and Auf, auf zum Kampf. It plays written notes, so there are no recordings to license. The first four melodies come from the scores on Wikipedia, the last from a sheet the owner supplied (a folk tune). Only the tunes are used, no words. It starts with the room or the deal, because browsers block sound before a click. Auf, auf zum Kampf always opens, then the rest follow in random order. **Next song** skips. If the browser blocks the sound, the board says so and any click starts it. The button in the header turns it off, and the laptop remembers that (`berlin-music`). Do not add the Einheitsfrontlied: it is from 1934 and probably still protected.
 - **Same engine.** `berlin(chairs, extras)` returns a rule set like the ones in `PRESETS`. Inside, `L` is the Coalition and its Republic policies, `F` the Council policies, `H` Liebknecht. Words come from `WORDS`, colors from `[data-theme=berlin]`. The original game does not change.
 - **Election:** the eighth policy enacted by a government brings the election, and the Coalition wins. Failed votes must not move the calendar. If they did, the Coalition could win by always voting Nein.
 - **Freikorps:** the fourth and fifth Council policies let the President call them, if the Chancellor agrees. The first call removes a player. The second makes everyone lose.
@@ -114,13 +114,13 @@ Last results:
 
 - **Rules:** 80,000 random games with no broken rules. When only computers play, Liberals win about 53%.
 - **Berlin 1919:** 24,000 random games with no broken rules. When only computers play, the Coalition wins about 48 to 54% at every table size. If it always votes Nein, it wins 4 to 12%. Three phones and three computers played full games in browser tabs, with headlines, a strike and the Freikorps. `phones_e2e.py` does not cover this game yet.
-- **Music:** each song was rendered and measured. The notes were on pitch, the loudest peak was about a quarter of full volume, and the melody and chords have the same length. Nobody has judged it by ear yet.
+- **Music:** each song was rendered and measured. The notes were on pitch, the volume was then raised, because the owner could not hear it (the loudest peak is now about half of full volume), and the melody and chords have the same length. Nobody has judged it by ear yet.
 - **Phones:** 10 full games with no errors. 2,295 messages were checked and no phone received another player's secrets. A reloaded phone and a reloaded laptop both rejoined with the same roles.
 
 ## Not tested, and known limits
 
 - **PeerJS's real cloud service.** The tests use a local stand-in, because the build environment blocked the real one.
-- **Safari and iPhones.** Everything ran in Chrome, including the simulated phones.
+- **Real iPhones.** On 2026-12-24 both games ran from start to finish in macOS's WebKit (Safari 17's engine), with one simulated phone joining over the real PeerJS service. No real iPhone has been tried. Check that both pages start in Safari after every change: Chrome accepts code that Safari refuses.
 - **Difficult networks.** Some company, guest or mobile networks may block direct connections. The same Wi-Fi is the safest choice. If this happens, look at PeerJS's `config.iceServers` with a relay (TURN) server.
 - **The laptop must stay awake with the page open.** After a laptop reload, phones took about 11 seconds to return.
 - **The host is trusted.** Someone using developer tools on the laptop could read all roles.
