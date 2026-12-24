@@ -1,6 +1,7 @@
 /* ---- music: a street organ that plays workers' songs of the time. Only the Berlin 1919 page has it. ----
    No recordings: the app plays the notes itself. The melodies are old enough to be free to use.
-   notes: midi:sixteenths, 0 is a rest. chords: name:beats. up: sixteenths before the first full bar. */
+   notes: midi:sixteenths, 0 is a rest. chords: name:beats. up: sixteenths before the first full bar.
+   free: the bars differ in length, so the bass follows the chords instead of counting in fours. */
 const SONGS=[
   {title:'Die Internationale',bpm:108,up:4,
    notes:'62:4 67:6 66:2 69:2 67:2 62:2 59:2 64:8 60:4 64:4 69:6 67:2 66:2 64:2 62:2 60:2 59:8 0:4 62:4 67:6 66:2 69:2 67:2 62:2 59:2 64:8 60:4 69:2 67:2 66:4 69:4 72:4 66:4 67:8 0:4 71:2 69:2 66:6 66:2 64:2 66:2 67:2 64:2 66:8 62:4 61:2 62:2 64:6 64:2 69:6 67:2 66:8 0:4 69:4 69:6 66:2 62:2 62:2 61:2 62:2 71:8 67:2 64:2 66:2 67:2 66:4 69:4 67:4 64:4 62:8 0:4 71:3 69:1 67:8 62:6 59:2 64:8 60:4 69:3 67:1 66:8 64:6 62:2 62:8 0:4 62:4 71:6 71:2 69:4 62:4 67:8 66:6 66:2 64:6 63:2 64:4 69:4 69:8 0:4 71:3 69:1 67:8 62:6 59:2 64:8 60:4 69:3 67:1 66:8 64:6 62:2 71:8 0:4 71:4 74:6 74:2 72:4 71:4 69:4 71:4 72:4 0:2 72:2 71:6 67:2 69:6 66:2 67:8 0:4',
@@ -13,7 +14,10 @@ const SONGS=[
    chords:'Gm:4 Gm:4 D7:4 Gm:2 D:2 Gm:4 Gm:4 D7:4 Gm:2 F:2 Bb:4 F:4 F7:4 Bb:2 D:2 Gm:4 Gm:4 D7:4 Gm:4 Bb:4 F:4 F7:4 Bb:2 D:2 Gm:4 Gm:4 D7:4 Gm:4'},
   {title:'Bandiera rossa',bpm:104,up:6,
    notes:'60:2 65:3 67:1 69:3 69:1 69:4 69:3 67:1 65:3 67:1 69:4 69:4 69:3 69:1 70:3 69:1 69:4 67:4 67:3 70:1 69:3 67:1 67:4 65:4 0:2 60:2 65:3 67:1 69:3 69:1 69:4 69:3 67:1 65:3 67:1 69:4 69:4 69:3 69:1 70:3 69:1 69:4 67:4 67:3 70:1 69:3 67:1 65:12 0:4 69:4 69:3 69:1 69:2 65:2 67:2 69:2 70:4 69:4 67:8 67:4 67:3 67:1 67:2 64:2 65:2 67:2 69:4 67:4 65:8 69:4 69:3 69:1 69:2 65:2 67:2 69:2 70:4 72:4 74:6 74:2 72:3 72:1 72:2 72:2 72:2 74:2 72:2 70:2 69:4 67:4 65:8',
-   chords:'F:4 F:4 F:1 C7:3 C7:1 F:3 F:4 F:4 F:1 C7:3 F:4 F:4 Bb:1 F:1 C7:2 C7:4 F:1 C7:1 F:2 F:2 F7:2 Bb:1 F:1 Bb:2 C7:4 F:1 C7:1 F:2'}
+   chords:'F:4 F:4 F:1 C7:3 C7:1 F:3 F:4 F:4 F:1 C7:3 F:4 F:4 Bb:1 F:1 C7:2 C7:4 F:1 C7:1 F:2 F:2 F7:2 Bb:1 F:1 Bb:2 C7:4 F:1 C7:1 F:2'},
+  {title:'Auf, auf zum Kampf',bpm:176,up:12,free:1,
+   notes:'60:4 62:4 64:4 65:6 65:2 65:8 0:4 72:4 72:6 72:2 69:4 65:4 70:8 67:8 0:4 60:4 62:4 64:4 65:6 65:2 65:8 0:4 72:4 72:6 72:2 69:4 65:4 67:8 0:4 67:4 67:4 69:4 67:12 69:4 70:4 72:4 74:6 72:2 72:8 69:8 0:4 72:4 74:4 72:4 72:6 70:2 70:8 60:4 70:4 69:6 67:2 65:8 0:4 67:4 67:4 69:4 67:12 69:4 70:4 72:4 74:6 72:2 72:8 69:8 0:4 72:4 74:4 72:4 72:6 70:2 70:8 60:4 70:4 69:6 67:2 65:8 0:4',
+   chords:'F:6 F:4 Gm:2 C7:2 C7:4 F:6 F:3 G7:1 C:6 C:4 C7:2 Bb:2 F:4 F:2 Bb:1 F:1 F:2 C7:2 C7:4 F:6 C:4 C7:2 Bb:2 F:4 F:2 Bb:1 F:1 F:2 C7:2 C7:4 F:3'}
 ];
 const music=(()=>{
   const ROOT={C:48,D:50,E:52,F:53,G:43,A:45,B:47};let ctx=null,out=null,timer=0,end=0,k=-1,bag=[];
@@ -27,7 +31,7 @@ const music=(()=>{
     let y=t+s.up*step,beat=0;
     for(const h of s.chords.split(' ')){
       const[n,b]=h.split(':'),q=/^([A-G])(b?)(m?)(7?)$/.exec(n),r=ROOT[q[1]]-(q[2]?1:0),up=[r+12,r+(q[3]?15:16),q[4]?r+22:r+19];
-      for(let i=0;i<+b;i++,beat++,y+=4*step)if(beat%2)for(const m of up)note(m,y,step*1.8,.055,pipe);else note(beat%4?r+7-(r+7>52?12:0):r,y,step*3,.2,reed);
+      for(let i=0;i<+b;i++,beat++,y+=4*step)if(beat%2)for(const m of up)note(m,y,step*1.8,.055,pipe);else note((s.free?i%4>1:beat%4)?r+7-(r+7>52?12:0):r,y,step*3,.2,reed);
     }
     return Math.max(x,y);
   }
